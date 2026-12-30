@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "builtAt": 1793888532440,
+  "builtAt": 1798614339670,
   "modernByMonth": {
     "january": [
       {
@@ -1116,6 +1116,10 @@
       {
         "timestamp": "20260713155708",
         "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/april"
+      },
+      {
+        "timestamp": "20260819211408",
+        "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/april/"
       }
     ],
     "may": [
@@ -1623,6 +1627,10 @@
       },
       {
         "timestamp": "20260801192150",
+        "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/june/"
+      },
+      {
+        "timestamp": "20261204011148",
         "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/june/"
       }
     ],
@@ -3454,7 +3462,35 @@
         "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/october/"
       },
       {
+        "timestamp": "20260819202924",
+        "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/october/"
+      },
+      {
         "timestamp": "20261009231508",
+        "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/october/"
+      },
+      {
+        "timestamp": "20261104213105",
+        "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/october/"
+      },
+      {
+        "timestamp": "20261105040513",
+        "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/october/"
+      },
+      {
+        "timestamp": "20261109015947",
+        "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/october/"
+      },
+      {
+        "timestamp": "20261112022111",
+        "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/october/"
+      },
+      {
+        "timestamp": "20261114020033",
+        "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/october/"
+      },
+      {
+        "timestamp": "20261120023206",
         "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/october/"
       }
     ],
@@ -3690,6 +3726,18 @@
       {
         "timestamp": "20260415041812",
         "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/november/"
+      },
+      {
+        "timestamp": "20260810143206",
+        "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/november/"
+      },
+      {
+        "timestamp": "20261203230157",
+        "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/november/"
+      },
+      {
+        "timestamp": "20261206023600",
+        "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/november/"
       }
     ],
     "december": [
@@ -3919,6 +3967,10 @@
       },
       {
         "timestamp": "20260829221932",
+        "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/december/"
+      },
+      {
+        "timestamp": "20261127160357",
         "original": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/december/"
       }
     ]

@@ -4,7 +4,7 @@
   "source": "Hand-curated rows from primary ISM monthly Services Report on Business news releases. Each observation cites the specific release URL. Wins over Wayback rows in the merge.",
   "units": "Index",
   "provenance": "hand-curated",
-  "lastVerifiedAt": "2026-11-05",
+  "lastVerifiedAt": "2026-12-30",
   "observations": [
     {
       "date": "2025-08-01",
@@ -80,6 +80,11 @@
       "date": "2026-10-01",
       "value": 54.5,
       "sourceUrl": "https://www.prnewswire.com/news-releases/services-pmi-at-54-5-october-2026-ism-services-pmi-report-302928112.html"
+    },
+    {
+      "date": "2026-11-01",
+      "value": 55.8,
+      "sourceUrl": "https://www.prnewswire.com/news-releases/services-pmi-at-55-8-november-2026-ism-services-pmi-report-302955892.html"
     }
   ]
 }
