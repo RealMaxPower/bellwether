@@ -118,7 +118,7 @@ Schema enforces `provenance: "hand-curated"` and a per-observation `sourceUrl` �
 
 1. `FRED_API_KEY=... npm run refresh-data` — pulls real values into `data/fred/*.json`. The script stamps `provenance: "fred"` and `lastVerifiedAt: <today>` automatically.
 2. `npm run check-data` — runs strict freshness, the three ISM reconciliations, and NBER citation verification. Must pass before commit.
-3. Commit. The diff for `data/fred/*.json` will be large; that's expected.
+3. Commit. The diff for `data/fred/*.json` will be large; that's expected. Once a year the Fed revises the whole history of INDPRO and IPMAN and may move the index base year, so every value changes. Compare year-over-year changes, not index levels, when reviewing that one.
 
 ## Reconciliation (`scripts/reconcile-ism.ts`)
 
