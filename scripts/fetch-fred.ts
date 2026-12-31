@@ -27,16 +27,21 @@ if (
 // 1919 and updates monthly. (IPMAN, the manufacturing-only cut, only covers
 // 1972→present.) PMI lives on as a secondary hand-curated series; see
 // data/fred/NAPM.json's provenance field.
+//
+// `units` is only a fallback: the value written comes from FRED's own series
+// metadata, because the Fed moves the G.17 base year in some annual revisions
+// (2017=100 became 2022=100 on 2026-11-24) and a hard-coded label then
+// describes the wrong index.
 const SERIES = [
   {
     id: "INDPRO",
     title: "Industrial Production: Total Index",
-    units: "Index 2017=100",
+    units: "Index 2022=100",
   },
   {
     id: "IPMAN",
     title: "Industrial Production: Manufacturing",
-    units: "Index 2017=100",
+    units: "Index 2022=100",
   },
   { id: "FEDFUNDS", title: "Effective Federal Funds Rate", units: "Percent" },
 ] as const;
@@ -55,8 +60,9 @@ type FredResponse = { observations: FredObservation[] };
 
 type FredFetchResult = {
   observations: { date: string; value: number }[];
-  vintage: string | undefined;
-};
+} & FredMetadata;
+
+type FredMetadata = { vintage?: string; units?: string };
 
 function endpoint(path: string, params: Record<string, string>): URL {
   const url = new URL(`https://api.stlouisfed.org/fred/${path}`);
@@ -67,26 +73,32 @@ function endpoint(path: string, params: Record<string, string>): URL {
 }
 
 /**
- * The date FRED last published this series, from /fred/series `last_updated`.
+ * The series' units, and the date FRED last published it, from /fred/series.
  *
- * NOT `realtime_end` from the observations response, which is what this used
- * to store: on a query that passes no realtime_start/realtime_end, FRED
- * echoes back today's date, so `vintage` merely repeated `lastVerifiedAt`
- * and told you nothing about which release the numbers came from. Verified
- * 2026-09-06 — all three series returned realtime_end 2026-09-06, while
- * last_updated correctly separated the Fed G.17 (INDPRO and IPMAN, both
- * 2026-08-18, 48 seconds apart) from FEDFUNDS (2026-09-01).
+ * `vintage` is `last_updated`, NOT `realtime_end` from the observations
+ * response, which is what this used to store: on a query that passes no
+ * realtime_start/realtime_end, FRED echoes back today's date, so `vintage`
+ * merely repeated `lastVerifiedAt` and told you nothing about which release
+ * the numbers came from. Verified 2026-09-06 — all three series returned
+ * realtime_end 2026-09-06, while last_updated correctly separated the Fed G.17
+ * (INDPRO and IPMAN, both 2026-08-18, 48 seconds apart) from FEDFUNDS
+ * (2026-09-01).
  */
-async function fetchVintage(id: string): Promise<string | undefined> {
+async function fetchMetadata(id: string): Promise<FredMetadata> {
   const res = await fetch(endpoint("series", { series_id: id }));
   if (!res.ok) {
-    // A missing vintage is not worth failing a refresh over.
-    console.warn(`  ! ${id}: series metadata HTTP ${res.status} — vintage omitted`);
-    return undefined;
+    // Missing metadata is not worth failing a refresh over.
+    console.warn(
+      `  ! ${id}: series metadata HTTP ${res.status} — vintage omitted, default units used`,
+    );
+    return {};
   }
-  const json = (await res.json()) as { seriess?: { last_updated?: string }[] };
+  const json = (await res.json()) as {
+    seriess?: { last_updated?: string; units?: string }[];
+  };
+  const series = json.seriess?.[0];
   // "2026-08-18 08:20:15-05" -> "2026-08-18", matching the file's date format.
-  return json.seriess?.[0]?.last_updated?.slice(0, 10);
+  return { vintage: series?.last_updated?.slice(0, 10), units: series?.units };
 }
 
 async function fetchSeries(id: string): Promise<FredFetchResult> {
@@ -104,7 +116,7 @@ async function fetchSeries(id: string): Promise<FredFetchResult> {
       date: `${o.date.slice(0, 7)}-01`,
       value: Number(o.value),
     }));
-  return { observations, vintage: await fetchVintage(id) };
+  return { observations, ...(await fetchMetadata(id)) };
 }
 
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -112,7 +124,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
 async function main() {
   for (const series of SERIES) {
     console.log(`Fetching ${series.id}...`);
-    const { observations, vintage } = await fetchSeries(series.id);
+    const { observations, vintage, units = series.units } = await fetchSeries(series.id);
     writeFileSync(
       resolve(dataDir, `${series.id}.json`),
       JSON.stringify(
@@ -120,7 +132,7 @@ async function main() {
           id: series.id,
           title: series.title,
           source: "FRED (Federal Reserve Bank of St. Louis)",
-          units: series.units,
+          units,
           provenance: "fred",
           lastVerifiedAt: TODAY,
           ...(vintage ? { vintage } : {}),
@@ -130,7 +142,9 @@ async function main() {
         2,
       ),
     );
-    console.log(`  ${observations.length} observations · vintage ${vintage ?? "n/a"}`);
+    console.log(
+      `  ${observations.length} observations · vintage ${vintage ?? "n/a"} · ${units}`,
+    );
   }
 
   // USREC — recession periods are derived from NBER but the FRED USREC binary

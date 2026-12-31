@@ -65,6 +65,13 @@
       "sourceUrl": "https://www.prnewswire.com/news-releases/manufacturing-pmi-at-55-5-october-2026-ism-manufacturing-pmi-report-302925617.html",
       "addedAt": "2026-11-15",
       "note": "Single-source month at merge time: PRNewswire release only, Wayback archive not yet caught up. Prose: \"The Manufacturing PMI registered 55.5 percent in October, 1 percentage point above the September figure of 54.5 percent\"."
+    },
+    {
+      "date": "2026-11-01",
+      "headlinePmi": 55.4,
+      "sourceUrl": "https://www.prnewswire.com/news-releases/manufacturing-pmi-at-55-4-november-2026-ism-manufacturing-pmi-report-302952974.html",
+      "addedAt": "2026-12-30",
+      "note": "Single-source month at merge time: PRNewswire release only, Wayback archive not yet caught up. Prose: \"The Manufacturing PMI registered 55.4 percent in November, 0.1 percentage point lower than the October figure of 55.5 percent\"."
     }
   ]
 }

@@ -30,6 +30,13 @@
       "sourceUrl": "https://web.archive.org/web/20250805152051/https://www.ismworld.org/supply-management-news-and-reports/reports/ism-report-on-business/services/july/",
       "addedAt": "2026-08-02",
       "note": "Last single-source month, and the last on the /ism-report-on-business/ path. ISM renamed the segment to /ism-pmi-reports/ immediately after, which silently stalled the scraper here until 2026-08. Everything from 2025-08 on is cross-checked against PRNewswire automatically. Prose: \"In July, the Services PMI registered 50.1 percent\"."
+    },
+    {
+      "date": "2026-11-01",
+      "headlinePmi": 55.8,
+      "sourceUrl": "https://www.prnewswire.com/news-releases/services-pmi-at-55-8-november-2026-ism-services-pmi-report-302955892.html",
+      "addedAt": "2026-12-30",
+      "note": "Single-source month at merge time: PRNewswire release only, Wayback archive not yet caught up. Prose: \"In November, the Services PMI registered 55.8 percent, an increase of 1.3 percentage points compared to October's figure of 54.5 percent\"."
     }
   ]
 }
