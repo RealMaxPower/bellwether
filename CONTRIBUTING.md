@@ -43,6 +43,8 @@ If your change touches data, also run:
 npm run check-data  # strict freshness + ISM reconciliation + NBER citation verification
 ```
 
+Checks that compare the data to today's date are not part of `npm run test`, so stale data can't fail an unrelated PR. They run daily in [data-age.yml](.github/workflows/data-age.yml), and locally with `npm run check-data-age`.
+
 ## Conventions
 
 - **Files:** kebab-case · **Components:** PascalCase
