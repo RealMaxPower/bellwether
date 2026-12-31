@@ -14,24 +14,33 @@ import servicesIndustryMonthlyRaw from "../../../data/services-industry-monthly-
 
 /**
  * Freshness + provenance checks. Two tiers:
- *   - Always-on: every primary series has a recent latest observation, all
- *     subindices share the same latest month, lastVerifiedAt is recent.
- *   - Strict (STRICT_DATA_CHECKS=1, set in CI): no *user-facing* series may
- *     carry provenance: "synthetic". The vestigial FRED NAPM stubs are
- *     exempt because FRED removed those IDs in June 2016 at ISM's request —
- *     the app reads the Wayback-scraped files instead, so the stubs are
- *     inert. See /about-the-data for the per-series breakdown.
+ *   - Always-on: checks on the data itself. All subindices share the same
+ *     latest month, industry lists parse, scraped series are real.
+ *   - Strict (STRICT_DATA_CHECKS=1): two groups.
+ *       1. Age checks (`itWhenStrict`), which compare the data to today's
+ *          date. They can start failing with no code change, so they stay out
+ *          of `npm test`: in December 2026 one failed data refresh turned
+ *          every open PR red, security fixes included. They run daily in
+ *          data-age.yml and before each refresh PR in data-refresh.yml.
+ *       2. No *user-facing* series may carry provenance: "synthetic". The
+ *          vestigial FRED NAPM stubs are exempt because FRED removed those
+ *          IDs in June 2016 at ISM's request — the app reads the
+ *          Wayback-scraped files instead, so the stubs are inert. See
+ *          /about-the-data for the per-series breakdown.
  */
 
 const STRICT = process.env.STRICT_DATA_CHECKS === "1";
 const MAX_AGE_DAYS = 75;
+
+/** For any test that reads the clock. See the header for why. */
+const itWhenStrict = it.skipIf(!STRICT);
 
 function daysSince(iso: string): number {
   return (Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24);
 }
 
 describe("data freshness — Manufacturing", () => {
-  it(`merged PMI's latest observation is younger than ${MAX_AGE_DAYS} days`, () => {
+  itWhenStrict(`merged PMI's latest observation is younger than ${MAX_AGE_DAYS} days`, () => {
     // The homepage and worked-example render getMergedPMI(), which folds in
     // the Wayback archive and the hand-curated CSV. The bare getPMI() reads
     // the inert FRED NAPM stub (synthetic since 2016) and would mask staleness.
@@ -62,7 +71,7 @@ describe("data freshness — Manufacturing", () => {
     expect(diffDays).toBeLessThanOrEqual(35);
   });
 
-  it("every refreshed series's lastVerifiedAt is within MAX_AGE_DAYS", () => {
+  itWhenStrict("every refreshed series's lastVerifiedAt is within MAX_AGE_DAYS", () => {
     // Only series that something in the refresh pipeline actually rewrites
     // belong here. The FRED NAPM stub and the five NAPMxxx subindex stubs are
     // deliberately excluded: scripts/fetch-fred.ts fetches INDPRO, IPMAN and
@@ -101,7 +110,7 @@ describe("data freshness — Manufacturing", () => {
 const NMI_MAX_AGE_DAYS = 365;
 
 describe("data freshness — Services / NMI", () => {
-  it(`merged NMI's latest observation is younger than ${MAX_AGE_DAYS} days`, () => {
+  itWhenStrict(`merged NMI's latest observation is younger than ${MAX_AGE_DAYS} days`, () => {
     // The homepage and /pmi-explained render getMergedNMI(), the Services
     // mirror of getMergedPMI() — Wayback overwritten by hand-curated rows,
     // which scripts/import-prnewswire-ism.ts keeps current. This is the
@@ -113,7 +122,7 @@ describe("data freshness — Services / NMI", () => {
     expect(daysSince(last!.date)).toBeLessThan(MAX_AGE_DAYS);
   });
 
-  it(`Wayback NMI's latest observation is younger than ${NMI_MAX_AGE_DAYS} days`, () => {
+  itWhenStrict(`Wayback NMI's latest observation is younger than ${NMI_MAX_AGE_DAYS} days`, () => {
     // Wayback captures of the ISM Services ROB pages lag live by 6-9 months,
     // so a year is the meaningful upper bound. Failures here mean either the
     // scraper hasn't been re-run in too long or Wayback isn't archiving the
@@ -153,7 +162,7 @@ describe("data freshness — Services / NMI", () => {
     }
   });
 
-  it("every NMI series's lastVerifiedAt is within 365 days", () => {
+  itWhenStrict("every NMI series's lastVerifiedAt is within 365 days", () => {
     expect(daysSince(getWaybackNMI().lastVerifiedAt), "NMI Wayback lastVerifiedAt").toBeLessThan(
       365,
     );
@@ -187,7 +196,7 @@ describe("industry-level Wayback files behind /heatmap", () => {
     ["Services", servicesIndustryMonthlyRaw],
   ] as const;
 
-  it.each(files)(
+  itWhenStrict.each(files)(
     `%s industry file's latest observation is younger than ${INDUSTRY_MAX_AGE_DAYS} days`,
     (_name, file) => {
       const last = file.observations.at(-1);

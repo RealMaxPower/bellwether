@@ -44,6 +44,7 @@
     "import-wayback-nmi-subindices": "tsx scripts/import-wayback-nmi-subindices.ts",
     "import-wayback-nmi-industries": "tsx scripts/import-wayback-nmi-industries.ts",
     "import-prnewswire": "tsx scripts/import-prnewswire-ism.ts",
+    "check-data-age": "STRICT_DATA_CHECKS=1 vitest run src/lib/data/freshness.test.ts",
     "check-data": "STRICT_DATA_CHECKS=1 vitest run src/lib/data/freshness.test.ts && tsx scripts/reconcile-ism.ts && tsx scripts/verify-nber.ts"
   },
   "dependencies": {

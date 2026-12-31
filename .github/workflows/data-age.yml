@@ -1,0 +1,39 @@
+name: Data age
+
+# Fails when the published data has gone stale, which almost always means the
+# monthly refresh (data-refresh.yml) failed and nobody noticed. This is its own
+# daily job rather than part of CI because it depends on today's date: inside
+# the required `build` check, stale data blocked every open PR no matter what
+# the PR changed.
+#
+# If this fails: open the latest "Monthly data refresh" run, fix the cause,
+# re-run it, and merge the PR it opens. GitHub emails whoever last edited the
+# schedule below each day this keeps failing.
+
+on:
+  schedule:
+    - cron: "30 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  data-age:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # See ci.yml for why npm is pinned.
+      - run: npm install -g npm@10.9.9
+
+      - run: npm ci
+
+      - name: Check the data is recent
+        run: npm run check-data-age
