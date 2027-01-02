@@ -98,7 +98,7 @@ src/
     decompose/                    # weighting math + backtest
     background/                   # illustrated timeline data
 data/
-  fred/*.json                     # FRED snapshots (INDPRO, IPMAN, FEDFUNDS, USREC, NAPM stubs)
+  fred/*.json                     # FRED snapshots (INDPRO, IPMAN, FEDFUNDS, USREC)
   pmi-historical.json             # forecasts.org mirror, 1948 → 2014
   pmi-wayback.json                # ISM Mfg ROB via Internet Archive, 2014→present
   pmi-subindices-wayback.json     # the five Mfg subindices
@@ -119,6 +119,7 @@ scripts/
   import-prnewswire-ism.ts        # current-vintage Mfg + Services headlines from PRNewswire
   import-forecastsorg.ts          # historical mirror
   import-pmi-csv.ts               # CSV → JSON for hand-curated rows
+  lib/                            # shared importer code and its tests
   reconcile-ism.ts                # 3 checks/sector: cross-source, composite, spot-check
   verify-nber.ts                  # link health on NBER citations
 ```

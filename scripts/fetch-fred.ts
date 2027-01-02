@@ -1,6 +1,5 @@
 /**
- * Fetch real PMI series from FRED and write to data/fred/*.json. Replaces the
- * synthetic snapshots produced by generate-synthetic-data.mjs.
+ * Fetch INDPRO, IPMAN and FEDFUNDS from FRED and write them to data/fred/.
  *
  *   FRED_API_KEY=... npx tsx scripts/fetch-fred.ts
  *
@@ -25,8 +24,7 @@ if (
 // ISM tightened redistribution licensing. The project's primary signal is now
 // INDPRO — Industrial Production: Total Index — which FRED has carried since
 // 1919 and updates monthly. (IPMAN, the manufacturing-only cut, only covers
-// 1972→present.) PMI lives on as a secondary hand-curated series; see
-// data/fred/NAPM.json's provenance field.
+// 1972→present.) PMI comes from ISM's own releases instead; see data/README.md.
 //
 // `units` is only a fallback: the value written comes from FRED's own series
 // metadata, because the Fed moves the G.17 base year in some annual revisions

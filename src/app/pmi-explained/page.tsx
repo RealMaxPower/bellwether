@@ -30,7 +30,6 @@ export default function PMIExplainedPage() {
   const nmiDelta = nmiLatest && nmiPrior ? nmiLatest.value - nmiPrior.value : null;
   const nmiDirection =
     nmiDelta == null ? "flat" : nmiDelta > 0 ? "up" : nmiDelta < 0 ? "down" : "flat";
-  const nmiIsSynthetic = nmi.provenance === "synthetic";
 
   return (
     <div className="container max-w-3xl py-10 md:py-14">
@@ -102,14 +101,7 @@ export default function PMIExplainedPage() {
                   from {monthLabel(nmiPrior.date)} ({nmiPrior.value.toFixed(1)}).
                 </>
               )}{" "}
-              {nmiIsSynthetic ? (
-                <em className="not-italic text-accent-dark">
-                  Synthetic placeholder — run <code>npm run import-wayback-nmi</code> for real
-                  values.
-                </em>
-              ) : (
-                <>Source: ISM Services Report on Business.</>
-              )}
+              Source: ISM Services Report on Business.
             </p>
           </div>
         )}

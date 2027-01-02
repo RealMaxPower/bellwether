@@ -90,7 +90,7 @@ export default function AboutPage() {
         </p>
         <p>
           Per-cell provenance for every number on the site — including which observations are
-          hand-curated vs. scraped vs. synthetic placeholders — is tracked at{" "}
+          hand-curated, which are scraped and which are estimates — is tracked at{" "}
           <Link href="/about-the-data" className="underline hover:text-ink-700">
             /about-the-data
           </Link>

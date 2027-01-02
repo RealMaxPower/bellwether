@@ -410,7 +410,7 @@ export const timelineEntries: readonly TimelineEntry[] = [
     photoAlt: "Janet L. Yellen, then Fed chair",
     photoCredit: "Federal Reserve · public domain",
     body:
-      "In 2016 ISM tightened the redistribution license on its 22 monthly series. The Federal Reserve Bank of St. Louis's FRED service, which had carried them for years, removed all twenty-two. That is why Bellwether maintains a separate hand-curated PMI file alongside FRED's now-frozen NAPM placeholder — see the data ledger for the full chain.",
+      "In 2016 ISM tightened the redistribution license on its 22 monthly series. The Federal Reserve Bank of St. Louis's FRED service, which had carried them for years, removed all twenty-two. That is why Bellwether maintains its own PMI files instead of reading the series from FRED — see the data ledger for the full chain.",
     source: {
       label: "FRED — NAPM series notice",
       url: "https://fred.stlouisfed.org/series/NAPM",

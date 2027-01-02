@@ -32,7 +32,12 @@ describe("revealEnd", () => {
 });
 
 describe("scenarios", () => {
+  // The only place the schema is applied: see the note on scenarioSchema.
   it("all satisfy the scenario schema", () => {
     for (const s of scenarios) expect(() => scenarioSchema.parse(s)).not.toThrow();
+  });
+
+  it("have unique ids, which are their URLs", () => {
+    expect(new Set(scenarios.map((s) => s.id)).size).toBe(scenarios.length);
   });
 });

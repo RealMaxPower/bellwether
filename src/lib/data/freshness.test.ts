@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { EMPTY_CONTRACTION_MIN_HEADLINE } from "../../../scripts/lib/industry-lists";
 import {
+  getCuratedNMI,
+  getCuratedPMI,
   getFedFunds,
+  getHistoricalPMI,
+  getINDPRO,
+  getIPMAN,
   getMergedNMI,
   getMergedPMI,
   getRecessions,
@@ -15,22 +21,26 @@ import servicesIndustryMonthlyRaw from "../../../data/services-industry-monthly-
 /**
  * Freshness + provenance checks. Two tiers:
  *   - Always-on: checks on the data itself. All subindices share the same
- *     latest month, industry lists parse, scraped series are real.
- *   - Strict (STRICT_DATA_CHECKS=1): two groups.
- *       1. Age checks (`itWhenStrict`), which compare the data to today's
- *          date. They can start failing with no code change, so they stay out
- *          of `npm test`: in December 2026 one failed data refresh turned
- *          every open PR red, security fixes included. They run daily in
- *          data-age.yml and before each refresh PR in data-refresh.yml.
- *       2. No *user-facing* series may carry provenance: "synthetic". The
- *          vestigial FRED NAPM stubs are exempt because FRED removed those
- *          IDs in June 2016 at ISM's request — the app reads the
- *          Wayback-scraped files instead, so the stubs are inert. See
- *          /about-the-data for the per-series breakdown.
+ *     latest month, industry lists parse, every series says where it came from
+ *     and none of them is synthetic.
+ *   - Strict (STRICT_DATA_CHECKS=1): age checks (`itWhenStrict`), which
+ *     compare the data to today's date. They can start failing with no code
+ *     change, so they stay out of `npm test`: in December 2026 one failed data
+ *     refresh turned every open PR red, security fixes included. They run
+ *     daily in data-age.yml and before each refresh PR in data-refresh.yml.
  */
 
 const STRICT = process.env.STRICT_DATA_CHECKS === "1";
 const MAX_AGE_DAYS = 75;
+
+/**
+ * Industrial production runs a month behind the PMI: the Fed publishes a month
+ * in the middle of the next one, so the refresh on the 5th finds the month
+ * before last. Just before the next refresh that observation is 96 days old
+ * with nothing wrong. Nine days of slack, the same as MAX_AGE_DAYS leaves the
+ * PMI, and one missed refresh still trips it.
+ */
+const G17_MAX_AGE_DAYS = 105;
 
 /** For any test that reads the clock. See the header for why. */
 const itWhenStrict = it.skipIf(!STRICT);
@@ -42,8 +52,7 @@ function daysSince(iso: string): number {
 describe("data freshness — Manufacturing", () => {
   itWhenStrict(`merged PMI's latest observation is younger than ${MAX_AGE_DAYS} days`, () => {
     // The homepage and worked-example render getMergedPMI(), which folds in
-    // the Wayback archive and the hand-curated CSV. The bare getPMI() reads
-    // the inert FRED NAPM stub (synthetic since 2016) and would mask staleness.
+    // the Wayback archive and the hand-curated CSV.
     const pmi = getMergedPMI();
     const last = pmi.observations.at(-1);
     expect(last).toBeDefined();
@@ -54,8 +63,7 @@ describe("data freshness — Manufacturing", () => {
     // /decompose renders the Wayback subindex composite alongside the Wayback
     // headline, so the invariant is internal consistency within the Wayback
     // bundle (not freshness vs the merged series, which can run ahead via
-    // PRNewswire-imported headline-only rows). The FRED subindex stubs
-    // (getAllSubindices) are inert in this build.
+    // PRNewswire-imported headline-only rows).
     const pmiLast = getWaybackPMI().observations.at(-1)!.date;
     const subs = getWaybackSubindices();
     for (const [name, series] of Object.entries(subs)) {
@@ -71,15 +79,23 @@ describe("data freshness — Manufacturing", () => {
     expect(diffDays).toBeLessThanOrEqual(35);
   });
 
+  itWhenStrict.each([
+    ["INDPRO", getINDPRO],
+    ["IPMAN", getIPMAN],
+  ])(`%s's latest observation is younger than ${G17_MAX_AGE_DAYS} days`, (_name, get) => {
+    // The series the home page is built on.
+    const last = get().observations.at(-1);
+    expect(last).toBeDefined();
+    expect(daysSince(last!.date)).toBeLessThan(G17_MAX_AGE_DAYS);
+  });
+
   itWhenStrict("every refreshed series's lastVerifiedAt is within MAX_AGE_DAYS", () => {
     // Only series that something in the refresh pipeline actually rewrites
-    // belong here. The FRED NAPM stub and the five NAPMxxx subindex stubs are
-    // deliberately excluded: scripts/fetch-fred.ts fetches INDPRO, IPMAN and
-    // FEDFUNDS only — FRED dropped the ISM IDs in 2016 — so nothing ever
-    // touches their lastVerifiedAt. Asserting on them made this test fail by
-    // construction 75 days after the last hand-edit, which is what it did.
-    // Their inertness is covered by the STRICT provenance block below.
+    // belong here; on any other, this fails by construction 75 days after the
+    // last hand-edit.
     const series = [
+      ["INDPRO", getINDPRO()],
+      ["IPMAN", getIPMAN()],
       ["FEDFUNDS", getFedFunds()],
       ["Wayback PMI", getWaybackPMI()],
       ...Object.entries(getWaybackSubindices()),
@@ -98,13 +114,6 @@ describe("data freshness — Manufacturing", () => {
     }
   });
 
-  it("Wayback Manufacturing PMI is real (not synthetic)", () => {
-    expect(getWaybackPMI().provenance).not.toBe("synthetic");
-    const subs = getWaybackSubindices();
-    for (const [name, s] of Object.entries(subs)) {
-      expect(s.provenance, `Wayback ${name} provenance`).not.toBe("synthetic");
-    }
-  });
 });
 
 const NMI_MAX_AGE_DAYS = 365;
@@ -141,24 +150,6 @@ describe("data freshness — Services / NMI", () => {
     for (const [name, series] of Object.entries(subs)) {
       const subLast = series.observations.at(-1)!.date;
       expect(subLast, `NMI subindex ${name} latest date`).toBe(nmiLast);
-    }
-  });
-
-  it("Wayback NMI is real (not synthetic) — STRICT-tier signal in always-on", () => {
-    // Promoted from STRICT-only: NMI synthetic placeholders are always a bug
-    // because the scraper exists and produces real values. If this test
-    // fails, run `npm run import-wayback-nmi` and
-    // `npm run import-wayback-nmi-subindices`.
-    expect(
-      getWaybackNMI().provenance,
-      "data/nmi-wayback.json provenance — run `npm run import-wayback-nmi`",
-    ).not.toBe("synthetic");
-    const subs = getWaybackNMISubindices();
-    for (const [name, s] of Object.entries(subs)) {
-      expect(
-        s.provenance,
-        `data/nmi-subindices-wayback.json ${name} provenance — run \`npm run import-wayback-nmi-subindices\``,
-      ).not.toBe("synthetic");
     }
   });
 
@@ -217,11 +208,30 @@ describe("industry-level Wayback files behind /heatmap", () => {
       expect(
         withContraction.length,
         `no contracting industries in any of the last ${recent.length} months — ` +
-          `check extractOverallLists() in scripts/import-wayback-*industries.ts ` +
+          `check extractOverallLists() in scripts/lib/industry-lists.ts ` +
           `against a current ISM page`,
       ).toBeGreaterThan(0);
     },
   );
+
+  it.each([
+    ["Manufacturing", industryMonthlyRaw, getWaybackPMI()],
+    ["Services", servicesIndustryMonthlyRaw, getWaybackNMI()],
+  ])("%s lists no contracting industry only in a strong month", (_name, file, headline) => {
+    // The check above needs a year of empty lists before it fires, and the
+    // importers' own needs three months in one run. This one catches a single
+    // month, which is what the monthly refresh adds.
+    const pmi = new Map(headline.observations.map((o) => [o.date, o.value]));
+    for (const o of file.observations.filter((o) => o.contracting.length === 0)) {
+      expect(
+        pmi.get(o.date),
+        `${o.date} has no contracting industries at a headline below ` +
+          `${EMPTY_CONTRACTION_MIN_HEADLINE}. Read the page at ${o.sourceUrl}: either ISM has ` +
+          `reworded the sentence (fix scripts/lib/industry-lists.ts, then --rebuild-from) or the ` +
+          `month is real and the threshold is too high`,
+      ).toBeGreaterThanOrEqual(EMPTY_CONTRACTION_MIN_HEADLINE);
+    }
+  });
 
   it.each(files)("%s industry file never lists one industry as both", (_name, file) => {
     // An industry cannot grow and contract in the same month. When this
@@ -252,18 +262,22 @@ describe("industry-level Wayback files behind /heatmap", () => {
   });
 });
 
-describe.skipIf(!STRICT)("STRICT — no user-facing synthetic provenance", () => {
-  it("FRED-backed series with active sources are real (FEDFUNDS only — INDPRO, IPMAN handled by Wayback in this build)", () => {
-    expect(getFedFunds().provenance, "FEDFUNDS provenance").not.toBe("synthetic");
+describe("provenance", () => {
+  // Every file says how it got here, and /about-the-data repeats it. The exact
+  // label matters: a placeholder marked "synthetic" is the case that once
+  // shipped, but a wrong label is just as misleading.
+  it.each([
+    ["INDPRO", "fred", [getINDPRO()]],
+    ["IPMAN", "fred", [getIPMAN()]],
+    ["FEDFUNDS", "fred", [getFedFunds()]],
+    ["USREC", "nber", [getRecessions()]],
+    ["historical PMI", "third-party-mirror", [getHistoricalPMI()]],
+    ["curated PMI and NMI", "hand-curated", [getCuratedPMI(), getCuratedNMI()]],
+    ["Wayback PMI and NMI", "wayback-archive", [getWaybackPMI(), getWaybackNMI()]],
+    ["Wayback PMI subindices", "wayback-archive", Object.values(getWaybackSubindices())],
+    ["Wayback NMI subindices", "wayback-archive", Object.values(getWaybackNMISubindices())],
+    ["industry lists", "wayback-archive", [industryMonthlyRaw, servicesIndustryMonthlyRaw]],
+  ])("%s: %s", (_name, expected, files) => {
+    for (const file of files) expect(file.provenance, file.title).toBe(expected);
   });
-
-  it("USREC is real", () => {
-    expect(getRecessions().provenance, "USREC provenance").not.toBe("synthetic");
-  });
-
-  // Note: NAPM and the 5 NAPMxxx FRED stubs ARE synthetic by design (FRED
-  // removed them June 2016). They're inert — the app reads
-  // data/pmi-wayback.json + data/pmi-subindices-wayback.json instead. The
-  // Wayback-files-are-real test in the always-on suite above is what
-  // guarantees the user-facing PMI values are non-synthetic.
 });

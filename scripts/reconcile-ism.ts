@@ -14,14 +14,11 @@
  *      79 for Services). Seeded at acquisition-path boundaries, because a
  *      scraper regression corrupts values per URL era.
  *
- * Previously this compared spot-checks against data/fred/NAPM.json, which is
- * `provenance: "synthetic"` — FRED dropped the ISM series in 2016 and the stub
- * is inert. Against the 0.5 tolerance every recent month diverged by 1.2-4.1,
- * so seeding any real value would have failed by construction; and the two
- * newest months were absent from the stub entirely, so they were silently
- * skipped as "outside FRED data range" — no coverage exactly where it matters
- * most. Reconciling against fabricated data is worse than not reconciling,
- * because it looks like a passing check.
+ * Until 2026-08 this compared spot-checks against a synthetic stand-in for
+ * FRED's removed NAPM series (since deleted). Every real value would have
+ * failed by construction, and the newest months were silently skipped as
+ * missing from the stub. Only ever reconcile against real data: a check
+ * against fabricated numbers is worse than none, because it looks like one.
  *
  * Run as part of `npm run check-data`. Exits non-zero on any divergence.
  *

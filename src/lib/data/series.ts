@@ -19,12 +19,6 @@ import {
 
 import indpro from "../../../data/fred/INDPRO.json";
 import ipman from "../../../data/fred/IPMAN.json";
-import pmi from "../../../data/fred/NAPM.json";
-import newOrders from "../../../data/fred/NAPMNOI.json";
-import production from "../../../data/fred/NAPMPI.json";
-import employment from "../../../data/fred/NAPMEI.json";
-import supplierDeliveries from "../../../data/fred/NAPMSDI.json";
-import inventories from "../../../data/fred/NAPMII.json";
 import fedFunds from "../../../data/fred/FEDFUNDS.json";
 import recessions from "../../../data/fred/USREC.json";
 import curatedPmi from "../../../data/pmi-curated.json";
@@ -36,12 +30,11 @@ import waybackNmi from "../../../data/nmi-wayback.json";
 import waybackNmiSubindices from "../../../data/nmi-subindices-wayback.json";
 
 /**
- * Validate-and-load helpers. We cache per-series so the Zod parse only happens
- * once per process, not once per import site.
+ * Validate-and-load helpers. `cache` means a page that reads a series in
+ * several components runs the Zod parse once per render, not once per call.
  */
 export const getINDPRO = cache((): MonthlySeries => monthlySeriesSchema.parse(indpro));
 export const getIPMAN = cache((): MonthlySeries => monthlySeriesSchema.parse(ipman));
-export const getPMI = cache((): MonthlySeries => monthlySeriesSchema.parse(pmi));
 export const getFedFunds = cache((): MonthlySeries => monthlySeriesSchema.parse(fedFunds));
 export const getRecessions = cache((): RecessionsFile => recessionsFileSchema.parse(recessions));
 export const getCuratedPMI = cache((): CuratedSeries => curatedSeriesSchema.parse(curatedPmi));
@@ -51,6 +44,19 @@ export const getHistoricalPMI = cache((): CuratedSeries =>
 export const getWaybackPMI = cache((): CuratedSeries =>
   curatedSeriesSchema.parse(waybackPmi),
 );
+
+/**
+ * One observation per month from several sources, given least trusted first:
+ * where two carry the same month, the later argument wins outright, citation
+ * included. Sorted by date.
+ */
+export function mergeByPrecedence(
+  ...sources: readonly (readonly CuratedObservation[])[]
+): CuratedObservation[] {
+  const byDate = new Map<string, CuratedObservation>();
+  for (const source of sources) for (const o of source) byDate.set(o.date, o);
+  return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+}
 
 /**
  * Merged PMI: stack of three sources, applied in trust order so the most
@@ -65,12 +71,10 @@ export const getMergedPMI = cache((): CuratedSeries => {
   const historical = getHistoricalPMI();
   const wayback = getWaybackPMI();
   const curated = getCuratedPMI();
-  const byDate = new Map<string, CuratedObservation>();
-  for (const o of historical.observations) byDate.set(o.date, o);
-  for (const o of wayback.observations) byDate.set(o.date, o);
-  for (const o of curated.observations) byDate.set(o.date, o);
-  const observations = Array.from(byDate.values()).sort((a, b) =>
-    a.date.localeCompare(b.date),
+  const observations = mergeByPrecedence(
+    historical.observations,
+    wayback.observations,
+    curated.observations,
   );
   const lastVerifiedAt = [
     historical.lastVerifiedAt,
@@ -118,32 +122,6 @@ export const getINDPROYoY = cache((): MonthlySeries => {
     observations,
   };
 });
-
-const subindexFiles: Record<SubindexName, unknown> = {
-  newOrders,
-  production,
-  employment,
-  supplierDeliveries,
-  inventories,
-};
-
-export const getSubindex = cache((name: SubindexName): MonthlySeries =>
-  monthlySeriesSchema.parse(subindexFiles[name]),
-);
-
-/**
- * Get all five subindex series in a fixed order. Useful for backtest math.
- *
- * Returns the synthetic FRED placeholders. Most pages should use
- * `getWaybackSubindices()` instead to get the primary-source values.
- */
-export const getAllSubindices = cache((): Record<SubindexName, MonthlySeries> => ({
-  newOrders: getSubindex("newOrders"),
-  production: getSubindex("production"),
-  employment: getSubindex("employment"),
-  supplierDeliveries: getSubindex("supplierDeliveries"),
-  inventories: getSubindex("inventories"),
-}));
 
 /**
  * Five MonthlySeries projected out of `data/pmi-subindices-wayback.json` —
@@ -214,8 +192,7 @@ function labelFor(name: SubindexName): string {
  * Parallel to the Manufacturing accessors above. Three sources stack the
  * same way: third-party historical mirror (deferred — no equivalent of
  * forecasts.org for Services has been wired yet), Wayback archive of ISM
- * Services ROB pages, and hand-curated rows. Until the scrapers run, the
- * Wayback file ships as synthetic placeholders (`provenance: "synthetic"`).
+ * Services ROB pages, and hand-curated rows.
  * ────────────────────────────────────────────────────────────────────────── */
 
 export const getCuratedNMI = cache((): CuratedSeries =>
@@ -235,12 +212,7 @@ export const getWaybackNMI = cache((): CuratedSeries =>
 export const getMergedNMI = cache((): CuratedSeries => {
   const wayback = getWaybackNMI();
   const curated = getCuratedNMI();
-  const byDate = new Map<string, CuratedObservation>();
-  for (const o of wayback.observations) byDate.set(o.date, o);
-  for (const o of curated.observations) byDate.set(o.date, o);
-  const observations = Array.from(byDate.values()).sort((a, b) =>
-    a.date.localeCompare(b.date),
-  );
+  const observations = mergeByPrecedence(wayback.observations, curated.observations);
   const lastVerifiedAt =
     [wayback.lastVerifiedAt, curated.lastVerifiedAt].sort()[1] ?? wayback.lastVerifiedAt;
   return {

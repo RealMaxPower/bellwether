@@ -19,6 +19,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { sleep } from "./lib/sleep";
+
 type Period = { peak: string; trough: string; label?: string; sourceUrl: string };
 type UsRec = { periods: Period[] };
 
@@ -27,10 +29,6 @@ const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 4_000;
 
 type Probe = { ok: true; status: number } | { ok: false; reason: string };
-
-function sleep(ms: number) {
-  return new Promise<void>((res) => setTimeout(res, ms));
-}
 
 async function requestOnce(url: string): Promise<Response> {
   // HEAD first; some NBER pages reject HEAD, fall back to GET in that case.

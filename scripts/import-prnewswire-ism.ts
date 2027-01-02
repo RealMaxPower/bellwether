@@ -35,6 +35,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { kindsWithNothingVerified } from "./lib/prnewswire-verify";
+import { sleep } from "./lib/sleep";
 
 const ARCHIVE_URL = "https://www.prnewswire.com/news/institute-for-supply-management/";
 const USER_AGENT =
@@ -65,10 +66,6 @@ interface CuratedFile {
   provenance: string;
   lastVerifiedAt: string;
   observations: Array<{ date: string; value: number; sourceUrl: string }>;
-}
-
-function sleep(ms: number) {
-  return new Promise<void>((res) => setTimeout(res, ms));
 }
 
 async function fetchText(url: string): Promise<string> {
