@@ -11,9 +11,11 @@ export const contentType = "image/png";
 // read woff2 or variable fonts); the licences sit alongside them.
 //
 // Read them inside the handler, never at module scope: every page imports this
-// module for its og:image metadata, and the request-time pages (/heatmap,
-// /decompose) run in functions that don't ship assets/. The image itself is
-// prerendered, so the reads only happen at build time.
+// module for its og:image metadata, and a page rendered at request time runs
+// in a function that doesn't ship assets/. Every route is static today, but
+// /heatmap and /decompose were not, and a module-scope read took them down in
+// production. The image itself is prerendered, so the reads only happen at
+// build time.
 const font = (file: string) => readFile(join(process.cwd(), "assets/fonts", file));
 
 const PAPER = "rgb(245, 240, 230)";

@@ -1,4 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "About",
+  description:
+    "How Bellwether is put together: where the data comes from, and why each policy event gets three competing economist readings.",
+};
 
 export default function AboutPage() {
   return (

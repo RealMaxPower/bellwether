@@ -5,7 +5,7 @@ import { Exhibit } from "@/components/background/exhibit";
 import { decades, timelineEntries } from "@/lib/background/timeline";
 
 export const metadata = {
-  title: "Background — Bellwether",
+  title: "Background",
   description:
     "An illustrated timeline of the Federal Reserve and the ISM Manufacturing PMI, from the 1913 Fed Act to today — portraits, primary sources, and the institutional context behind the data on this site.",
 };

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { useHydrated } from "@/components/use-hydrated";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 const NAV = [
@@ -33,20 +34,17 @@ function isInSection(pathname: string | null, href: string): boolean {
 export function SiteHeader() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = React.useState(false);
-  // Compute the "Live" date in an effect rather than during render so the
-  // initial HTML (whether statically generated or server-rendered) doesn't
-  // bake in a build-time date that then diverges across cached pages.
-  const [today, setToday] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    setToday(
-      new Intl.DateTimeFormat("en-US", {
+  // The "Live" date is left out of the prerendered HTML, which would otherwise
+  // show the day the site was built until the page hydrated.
+  const hydrated = useHydrated();
+  const today = hydrated
+    ? new Intl.DateTimeFormat("en-US", {
         weekday: "long",
         year: "numeric",
         month: "long",
         day: "numeric",
-      }).format(new Date()),
-    );
-  }, []);
+      }).format(new Date())
+    : null;
 
   return (
     // One sticky wrapper for masthead + tabs, so the tabs never need a

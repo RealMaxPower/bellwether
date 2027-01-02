@@ -7,11 +7,9 @@ const config = [
   ...nextTypescript,
   {
     rules: {
-      // New rules introduced by Next 16's stricter lint preset that flag
-      // patterns the codebase already relies on. Revisit in a follow-up.
-      "react-hooks/set-state-in-effect": "off",
+      // Prose pages are full of apostrophes and quotation marks; React renders
+      // them correctly unescaped.
       "react/no-unescaped-entities": "off",
-      "@typescript-eslint/no-require-imports": "off",
     },
   },
 ];

@@ -1,12 +1,10 @@
 import Link from "next/link";
 import { SectorHeatmap } from "@/components/heatmap/sector-heatmap";
 import { PageHero } from "@/components/layout/page-hero";
+import { ReportToggle, type Report } from "@/components/layout/report-toggle";
 import { GlossaryTerm } from "@/components/ui/glossary-term";
 import { loadSectors, loadSectorsServices } from "@/lib/data/sectors";
 import { getMergedNMI, getMergedPMI } from "@/lib/data/series";
-import { cn } from "@/lib/utils";
-
-type Report = "manufacturing" | "services";
 
 /**
  * The heatmap for one report. `/heatmap` and `/heatmap/services` each render
@@ -85,11 +83,14 @@ export function HeatmapPage({ report }: { report: Report }) {
       <div className="mx-auto max-w-[1280px] px-8 py-7">
         <ReportToggle
           active={report}
-          servicesSub={
-            servicesScored === 0
-              ? "18 industries · data forthcoming"
-              : `18 industries · ${servicesScored} of ${servicesCells.length} cells scored`
-          }
+          basePath="/heatmap"
+          subs={{
+            manufacturing: "18 industries · 1948→",
+            services:
+              servicesScored === 0
+                ? "18 industries · data forthcoming"
+                : `18 industries · ${servicesScored} of ${servicesCells.length} cells scored`,
+          }}
         />
 
         {report === "services" ? (
@@ -135,53 +136,6 @@ export function HeatmapPage({ report }: { report: Report }) {
         {/* Keyed so a cell selected in one report is not carried into the other. */}
         <SectorHeatmap key={report} data={sectors} />
       </div>
-    </div>
-  );
-}
-
-function ReportToggle({ active, servicesSub }: { active: Report; servicesSub: string }) {
-  const tabs: { report: Report; href: string; label: string; sub: string }[] = [
-    {
-      report: "manufacturing",
-      href: "/heatmap",
-      label: "Manufacturing",
-      sub: "18 industries · 1948→",
-    },
-    {
-      report: "services",
-      href: "/heatmap/services",
-      label: "Services",
-      sub: servicesSub,
-    },
-  ];
-  return (
-    <div className="mb-6 inline-flex border border-paper-edge bg-paper">
-      {tabs.map((t) => {
-        const isActive = active === t.report;
-        return (
-          <Link
-            key={t.report}
-            href={t.href}
-            aria-current={isActive ? "page" : undefined}
-            className={cn(
-              "flex flex-col px-5 py-2.5 font-sans text-[11px] uppercase tracking-[0.08em] transition-colors",
-              isActive
-                ? "bg-oxblood text-paper"
-                : "text-ink-400 hover:bg-paper-2 hover:text-ink-700",
-            )}
-          >
-            <span className="font-semibold">{t.label}</span>
-            <span
-              className={cn(
-                "mt-0.5 text-[10px] tracking-normal",
-                isActive ? "text-paper/70" : "text-ink-400",
-              )}
-            >
-              {t.sub}
-            </span>
-          </Link>
-        );
-      })}
     </div>
   );
 }

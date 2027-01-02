@@ -19,7 +19,7 @@ import { loadPolicies } from "@/lib/content/load-policies";
 import industryMonthlyRaw from "../../../data/industry-monthly-wayback.json";
 
 export const metadata = {
-  title: "About the data — Bellwether",
+  title: "About the data",
   description:
     "Where every number on this site comes from, when it was last verified, and the known caveats.",
 };

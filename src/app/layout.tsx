@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { ThemeProvider } from "@/components/theme-provider";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // next/font downloads these at build time and serves them from this site, so
@@ -39,10 +40,15 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Bellwether — atlas of the ISM PMI",
+  // The template applies to the routes below this one. The home page is in this
+  // segment, so it sets its whole title itself.
+  title: {
+    default: "Bellwether — atlas of the ISM PMI",
+    template: "%s — Bellwether",
+  },
   description:
     "Interactive atlas of the ISM PMI suite — Manufacturing 1948→present, Services 1997→present — alongside US economic policy. Three economist views per policy event. Free, no signup.",
-  metadataBase: new URL("https://bellwether-nine.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   // The 1200x630 OpenGraph card and Twitter summary_large_image are generated
   // by src/app/opengraph-image.tsx (and Next.js fans that out to the twitter
   // tags automatically) so every share-link preview has a proper rendered

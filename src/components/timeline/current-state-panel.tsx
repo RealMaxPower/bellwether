@@ -1,32 +1,17 @@
 import Link from "next/link";
 import { scaleLinear, scaleTime } from "d3-scale";
 import { extent } from "d3-array";
-import { polylinePath } from "./series-path";
+import { MAX_GAP_MONTHS, polylinePath, splitAtGaps } from "./series-path";
 import {
   provenanceLabels,
   type CuratedSeries,
   type MonthlySeries,
   type RecessionsFile,
 } from "@/lib/data/schemas";
-
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-
-function fmtMonth(iso: string): string {
-  const [y, m] = iso.split("-");
-  return `${MONTHS[Number(m) - 1] ?? m} ${y}`;
-}
+import { formatMonth, monthsBetween } from "@/lib/utils";
 
 function fmtPct(v: number): string {
   return `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
-}
-
-function monthsBetween(a: string, b: string): number {
-  const [ay, am] = a.split("-").map(Number);
-  const [by, bm] = b.split("-").map(Number);
-  return (by! - ay!) * 12 + (bm! - am!);
 }
 
 export interface CurrentStatePanelProps {
@@ -93,7 +78,7 @@ export function CurrentStatePanel({ pmi, nmi, indpro, recessions }: CurrentState
         }`}
       >
         <StatBlock
-          eyebrow={`ISM Manufacturing PMI · ${fmtMonth(pmiLatest.date)}`}
+          eyebrow={`ISM Manufacturing PMI · ${formatMonth(pmiLatest.date)}`}
           value={pmiLatest.value.toFixed(1)}
           state={pmiAbove ? "expansion" : "contraction"}
           delta={
@@ -101,7 +86,7 @@ export function CurrentStatePanel({ pmi, nmi, indpro, recessions }: CurrentState
               ? {
                   value: Math.abs(pmiDelta).toFixed(1),
                   direction: pmiDelta >= 0 ? "up" : "down",
-                  label: pmiPriorAdjacent ? "vs prior month" : `since ${fmtMonth(pmiPrior.date)}`,
+                  label: pmiPriorAdjacent ? "vs prior month" : `since ${formatMonth(pmiPrior.date)}`,
                 }
               : null
           }
@@ -109,7 +94,7 @@ export function CurrentStatePanel({ pmi, nmi, indpro, recessions }: CurrentState
         />
         {nmiLatest && (
           <StatBlock
-            eyebrow={`ISM Services PMI · ${fmtMonth(nmiLatest.date)}`}
+            eyebrow={`ISM Services PMI · ${formatMonth(nmiLatest.date)}`}
             value={nmiLatest.value.toFixed(1)}
             state={nmiAbove ? "expansion" : "contraction"}
             delta={
@@ -119,7 +104,7 @@ export function CurrentStatePanel({ pmi, nmi, indpro, recessions }: CurrentState
                     direction: nmiDelta >= 0 ? "up" : "down",
                     label: nmiPriorAdjacent
                       ? "vs prior month"
-                      : `since ${fmtMonth(nmiPrior.date)}`,
+                      : `since ${formatMonth(nmiPrior.date)}`,
                   }
                 : null
             }
@@ -127,7 +112,7 @@ export function CurrentStatePanel({ pmi, nmi, indpro, recessions }: CurrentState
           />
         )}
         <StatBlock
-          eyebrow={`INDPRO Y/Y · ${fmtMonth(indLatest.date)}`}
+          eyebrow={`INDPRO Y/Y · ${formatMonth(indLatest.date)}`}
           value={fmtPct(indLatest.value)}
           state={indAbove ? "expansion" : "contraction"}
           delta={
@@ -151,13 +136,13 @@ export function CurrentStatePanel({ pmi, nmi, indpro, recessions }: CurrentState
         <FooterCell
           label="Best Y/Y"
           value={fmtPct(indHigh.value)}
-          detail={fmtMonth(indHigh.date)}
+          detail={formatMonth(indHigh.date)}
           tone="teal"
         />
         <FooterCell
           label="Worst Y/Y"
           value={fmtPct(indLow.value)}
-          detail={fmtMonth(indLow.date)}
+          detail={formatMonth(indLow.date)}
           tone="oxblood"
         />
         <FooterCell
@@ -165,7 +150,7 @@ export function CurrentStatePanel({ pmi, nmi, indpro, recessions }: CurrentState
           value={String(recessions.periods.length)}
           detail={
             lastRecession
-              ? `Last: ${fmtMonth(lastRecession.peak)} → ${fmtMonth(lastRecession.trough)}`
+              ? `Last: ${formatMonth(lastRecession.peak)} → ${formatMonth(lastRecession.trough)}`
               : "—"
           }
           tone="ink"
@@ -254,7 +239,7 @@ function FooterCell({
 }
 
 function Sparkline({ observations }: { observations: CuratedSeries["observations"] }) {
-  const data = observations.map((o) => ({ date: new Date(o.date), value: o.value }));
+  const data = observations.map((o) => ({ date: new Date(o.date), value: o.value, iso: o.date }));
   const W = 360;
   const H = 110;
   const M = { l: 6, r: 6, t: 10, b: 14 };
@@ -266,25 +251,9 @@ function Sparkline({ observations }: { observations: CuratedSeries["observations
   const ys = scaleLinear().domain([yMin, yMax]).range([H - M.b, M.t]);
   const thresholdY = ys(50);
 
-  // Split the path at long gaps (>3 months) so the line doesn't visually
-  // interpolate across the structural 2015-2020 Wayback gap.
-  const segments: { date: Date; value: number }[][] = [];
-  let current: { date: Date; value: number }[] = [];
-  for (let i = 0; i < data.length; i += 1) {
-    const point = data[i]!;
-    const prev = data[i - 1];
-    if (prev) {
-      const gap =
-        (point.date.getFullYear() - prev.date.getFullYear()) * 12 +
-        (point.date.getMonth() - prev.date.getMonth());
-      if (gap > 3) {
-        if (current.length) segments.push(current);
-        current = [];
-      }
-    }
-    current.push(point);
-  }
-  if (current.length) segments.push(current);
+  // Split the path at long gaps so the line doesn't visually interpolate
+  // across the structural 2015-2020 Wayback gap.
+  const segments = splitAtGaps(data, (d) => d.iso, MAX_GAP_MONTHS);
 
   // Straight segments with round joins. At this width there are nearly three
   // months to a pixel, and the smoothed curve this used to be is the same

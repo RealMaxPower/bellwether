@@ -24,7 +24,7 @@ It's for the economically curious non-economist — anyone who sees "ISM Manufac
 | Mode | Route | What it does |
 |--|--|--|
 | **Timeline** | `/` | INDPRO Y/Y % spine 1949→present, with hand-curated ISM PMI markers, a separate Services PMI figure (1997→), and a policy lane of major US economic decisions. |
-| **Decompose** | `/decompose` · `/decompose/services` | Reweight the headline subindices and backtest your blend against NBER recessions — Manufacturing (5 subindices) and Services (4). |
+| **Decompose** | `/decompose` · `/decompose/services` | Reweight the headline subindices and compare your blend with the published series — Manufacturing (5 subindices) and Services (4). |
 | **Fed Chair** | `/fed-chair` | Era-locked decision game with after-action review. Manufacturing PMI only; scenarios pre-date the Services PMI's 1997 launch. |
 | **Heatmap** | `/heatmap` · `/heatmap/services` | 18 industries × 5 policy regimes, for both Manufacturing and Services. |
 | **PMI Explained** | `/pmi-explained` | How to read the ISM Reports on Business, with live Manufacturing and Services prints. |
@@ -35,7 +35,7 @@ It's for the economically curious non-economist — anyone who sees "ISM Manufac
 
 ![Decompose — reweight the subindices and watch your blend redraw against the actual ISM PMI](docs/screenshots/decompose.gif)
 
-*The headline PMI is a fixed-weight blend of five subindices. In **Decompose**, move the weights and watch your custom blend redraw against the real series — then see whether your mix would have caught the last twelve recessions. ([static version](docs/screenshots/decompose.png).)*
+*The headline PMI is a fixed-weight blend of five subindices. In **Decompose**, move the weights and watch your custom blend redraw against the real series. ([static version](docs/screenshots/decompose.png).)*
 
 | Fed Chair (`/fed-chair`) | Heatmap (`/heatmap`) |
 |--|--|
@@ -45,6 +45,8 @@ It's for the economically curious non-economist — anyone who sees "ISM Manufac
 ---
 
 ## Quickstart
+
+Needs Node 24, the version CI and the Vercel deployment use (`nvm use` picks it up from `.nvmrc`).
 
 ```bash
 npm install
@@ -80,7 +82,8 @@ src/
     about/page.tsx
     about-the-data/page.tsx
     background/page.tsx
-    style-guide/page.tsx
+    style-guide/page.tsx          # development only; 404 in production
+    sitemap.ts · robots.ts        # a new page also goes in sitemap.ts
   components/
     timeline/                     # PMITimeline, PolicyLane, etc.
     decompose/

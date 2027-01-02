@@ -4,6 +4,8 @@ import * as React from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
+import { MAX_GAP_MONTHS, polylinePath, splitAtGaps } from "@/components/timeline/series-path";
+import { useHydrated } from "@/components/use-hydrated";
 import {
   type MonthlySeries,
   type RecessionPeriod,
@@ -32,6 +34,21 @@ export interface DecomposeModeProps {
   reportHeadlineLabel: string;
 }
 
+/** The blend saved by an earlier visit, or null if there is none to restore. */
+function readSavedWeights(storageKey: string, defaultWeights: Weights): Weights | null {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    if (!parsed || typeof parsed !== "object") return null;
+    const merged: Weights = { ...defaultWeights };
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === "number" && Number.isFinite(v)) merged[k] = v;
+    }
+    return merged;
+  } catch {
+    return null; // corrupt entry, or storage blocked by the browser
+  }
+}
+
 export function DecomposeMode({
   pmi,
   subindices,
@@ -43,40 +60,30 @@ export function DecomposeMode({
   storageKey,
   reportHeadlineLabel,
 }: DecomposeModeProps) {
-  // Always start from defaultWeights so SSR and the first client render
-  // agree (no hydration mismatch). Re-hydrate from localStorage in an effect
-  // *after* mount, then begin persisting on subsequent changes.
+  // What the visitor has set on this visit wins, then the blend saved by an
+  // earlier one, then the defaults. Saved weights are only read once hydrated,
+  // so the first client render matches the server's (no hydration mismatch).
   //
   // The page keys this component by report, so switching report mounts a new
   // instance. An effect used to reset the state instead, and for one render
   // the save effect below wrote the previous report's weights under the new
   // report's storage key.
-  const [weights, setWeights] = React.useState<Weights>(defaultWeights);
-  const [hydrated, setHydrated] = React.useState(false);
+  const hydrated = useHydrated();
+  const [edited, setEdited] = React.useState<Weights | null>(null);
+  const saved = React.useMemo(
+    () => (hydrated ? readSavedWeights(storageKey, defaultWeights) : null),
+    [hydrated, storageKey, defaultWeights],
+  );
+  const weights = edited ?? saved ?? defaultWeights;
 
   React.useEffect(() => {
+    if (!edited) return;
     try {
-      const raw = localStorage.getItem(storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as unknown;
-        if (parsed && typeof parsed === "object") {
-          const merged: Weights = { ...defaultWeights };
-          for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
-            if (typeof v === "number" && Number.isFinite(v)) merged[k] = v;
-          }
-          setWeights(merged);
-        }
-      }
+      localStorage.setItem(storageKey, JSON.stringify(edited));
     } catch {
-      // ignore corrupt storage
+      // storage full or blocked: the blend still works, it just isn't kept
     }
-    setHydrated(true);
-  }, [storageKey, defaultWeights]);
-
-  React.useEffect(() => {
-    if (!hydrated) return;
-    localStorage.setItem(storageKey, JSON.stringify(weights));
-  }, [weights, hydrated, storageKey]);
+  }, [edited, storageKey]);
 
   const blend = React.useMemo(() => computeBlend(subindices, weights), [subindices, weights]);
   const backtest = React.useMemo(() => recessionBacktest(blend, recessions), [blend, recessions]);
@@ -91,10 +98,10 @@ export function DecomposeMode({
   const totalPct = Math.round(totalRaw * 100);
 
   const setSliderValue = (name: string, percent: number) => {
-    setWeights((prev) => ({ ...prev, [name]: percent / 100 }));
+    setEdited((prev) => ({ ...(prev ?? weights), [name]: percent / 100 }));
   };
 
-  const applyPreset = (preset: Weights) => setWeights(preset);
+  const applyPreset = (preset: Weights) => setEdited(preset);
 
   const componentCountWord =
     names.length === 5 ? "five" : names.length === 4 ? "four" : `${names.length}`;
@@ -356,23 +363,11 @@ function pathFromSeries(
   xScale: (t: number) => number,
   yScale: (v: number) => number,
 ): string {
-  // Break the line whenever consecutive observations are >3 months apart so
-  // the chart doesn't visually interpolate across the structural 2015-2020
-  // Wayback gap. M(oveTo) restarts a subpath; L(ineTo) continues it.
-  const cmds: string[] = [];
-  let prev: { date: string; value: number } | null = null;
-  for (const o of series) {
-    const x = xScale(new Date(o.date).getTime()).toFixed(1);
-    const y = yScale(o.value).toFixed(1);
-    const gap = prev ? monthsBetween(prev.date, o.date) : Infinity;
-    cmds.push(`${gap > 3 ? "M" : "L"}${x} ${y}`);
-    prev = o;
-  }
-  return cmds.join(" ");
-}
-
-function monthsBetween(a: string, b: string): number {
-  const [ay, am] = a.split("-").map(Number);
-  const [by, bm] = b.split("-").map(Number);
-  return (by! - ay!) * 12 + (bm! - am!);
+  // One subpath per run of months, so the chart doesn't visually interpolate
+  // across the structural 2015-2020 Wayback gap.
+  return splitAtGaps(series, (o) => o.date, MAX_GAP_MONTHS)
+    .map((run) =>
+      polylinePath(run.map((o) => [xScale(new Date(o.date).getTime()), yScale(o.value)])),
+    )
+    .join("");
 }
