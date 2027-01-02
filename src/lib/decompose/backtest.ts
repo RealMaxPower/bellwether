@@ -34,7 +34,7 @@ export function recessionBacktest(
   if (blend.length === 0) {
     return {
       hits: 0,
-      recessions: recessions.length,
+      recessions: 0,
       evaluable: 0,
       hitRate: 0,
       unevaluable: [],

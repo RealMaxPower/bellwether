@@ -175,6 +175,10 @@ test("Decompose keeps each report's weights apart", async ({ page }) => {
   await page.getByRole("link", { name: /^Manufacturing/ }).click();
   await expect(page).toHaveURL(/\/decompose$/);
   await expect(sliders.first()).toHaveAttribute("aria-valuenow", "100");
+
+  // A reload starts from the server's HTML, which has the defaults in it.
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(sliders.first()).toHaveAttribute("aria-valuenow", "100");
 });
 
 test("fonts are served by the site itself", async ({ page }) => {

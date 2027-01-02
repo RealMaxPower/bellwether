@@ -19,16 +19,14 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "20"
+          node-version-file: .nvmrc
           cache: "npm"
 
-      # See ci.yml for why this is pinned: npm's package-lock.json output
-      # isn't stable across npm versions, and node-version above floats
-      # across Node 20.x patches that can bundle different npm.
+      # See ci.yml for why npm is pinned.
       - run: npm install -g npm@10.9.9
 
       - run: npm ci
@@ -135,7 +133,7 @@ jobs:
       # rather than another hour of scraping — unzip the artifact over data/,
       # run `npm run check-data` locally, and open the PR by hand.
       - name: Save refreshed data as an artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: refreshed-data-${{ github.run_id }}
           path: data/
@@ -154,7 +152,7 @@ jobs:
         run: npm test
 
       - name: Open PR with refreshed data
-        uses: peter-evans/create-pull-request@v6
+        uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c # v6.1.0
         with:
           # Deliberately NOT the default GITHUB_TOKEN. Letting Actions open PRs
           # requires the repo-wide "Allow GitHub Actions to create and approve

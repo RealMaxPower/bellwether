@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cn } from "./utils";
+import { cn, formatMonth, monthsBetween } from "./utils";
 
 describe("cn", () => {
   it("keeps custom text sizes alongside text colours", () => {
@@ -15,5 +15,22 @@ describe("cn", () => {
 
   it("keeps a custom shadow alongside a shadow colour", () => {
     expect(cn("shadow-card shadow-ink-700/20")).toBe("shadow-card shadow-ink-700/20");
+  });
+});
+
+describe("formatMonth", () => {
+  it("names the month without shifting it into another time zone", () => {
+    expect(formatMonth("1979-08-01")).toBe("Aug 1979");
+    expect(formatMonth("2026-01-01")).toBe("Jan 2026");
+    expect(formatMonth("2026-12-01")).toBe("Dec 2026");
+  });
+});
+
+describe("monthsBetween", () => {
+  it("counts whole months across a year end, in either direction", () => {
+    expect(monthsBetween("2014-12-01", "2015-02-01")).toBe(2);
+    expect(monthsBetween("2015-03-01", "2020-06-01")).toBe(63);
+    expect(monthsBetween("2015-02-01", "2014-12-01")).toBe(-2);
+    expect(monthsBetween("2015-02-01", "2015-02-01")).toBe(0);
   });
 });

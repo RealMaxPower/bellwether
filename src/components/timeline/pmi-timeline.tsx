@@ -10,9 +10,15 @@ import {
   useTimelineHover,
   type TimelineDimensions,
 } from "./timeline-context";
-import { closeToBaseline, polylinePath, roundPathNumbers } from "./series-path";
+import {
+  closeToBaseline,
+  MAX_GAP_MONTHS,
+  polylinePath,
+  roundPathNumbers,
+  splitAtGaps,
+} from "./series-path";
 import type { MonthlyObservation, RecessionPeriod } from "@/lib/data/schemas";
-import { cn } from "@/lib/utils";
+import { cn, formatMonth } from "@/lib/utils";
 
 export interface PMITimelineProps {
   observations: readonly MonthlyObservation[];
@@ -296,29 +302,7 @@ interface DataPoint {
   iso: string;
 }
 
-/** Split a series into runs wherever consecutive points are more than `gapMonths` apart. */
-function splitAtGaps(data: DataPoint[], gapMonths: number | undefined): DataPoint[][] {
-  if (gapMonths === undefined || data.length === 0) return [data];
-  const result: DataPoint[][] = [];
-  let current: DataPoint[] = [];
-  for (let i = 0; i < data.length; i += 1) {
-    const point = data[i]!;
-    const prev = data[i - 1];
-    if (prev) {
-      // UTC: the dates are UTC midnights, and this now runs on the server too.
-      const gap =
-        (point.date.getUTCFullYear() - prev.date.getUTCFullYear()) * 12 +
-        (point.date.getUTCMonth() - prev.date.getUTCMonth());
-      if (gap > gapMonths) {
-        if (current.length) result.push(current);
-        current = [];
-      }
-    }
-    current.push(point);
-  }
-  if (current.length) result.push(current);
-  return result;
-}
+const isoOf = (d: DataPoint) => d.iso;
 
 // These paths are in the server-rendered page, so their length is HTML every
 // visitor downloads. Written the obvious way (a smoothed line plus two smoothed
@@ -366,7 +350,7 @@ function SeriesArea({
     const baseline = yScale(threshold);
     const dense = isDense(data, xScale);
     const x = (d: DataPoint) => xScale(d.date);
-    return splitAtGaps(data, breakAtGapMonths).map((seg) => {
+    return splitAtGaps(data, isoOf, breakAtGapMonths).map((seg) => {
       const x0 = x(seg[0]!);
       const x1 = x(seg[seg.length - 1]!);
       const outline = (y: (d: DataPoint) => number) => {
@@ -402,7 +386,7 @@ function SeriesLine({
   const { xScale, yScale } = useTimeline();
   const paths = React.useMemo(
     () =>
-      splitAtGaps(data, breakAtGapMonths).map((seg) =>
+      splitAtGaps(data, isoOf, breakAtGapMonths).map((seg) =>
         smoothPath(
           seg,
           (d) => xScale(d.date),
@@ -433,7 +417,7 @@ function NMISeriesLine({ data, scale }: { data: DataPoint[]; scale: number }) {
   const { xScale, yScale } = useTimeline();
   const paths = React.useMemo(
     () =>
-      splitAtGaps(data, 3).map((seg) =>
+      splitAtGaps(data, isoOf, MAX_GAP_MONTHS).map((seg) =>
         smoothPath(
           seg,
           (d) => xScale(d.date),
@@ -466,17 +450,12 @@ function PMIMarkers({
   scale: number;
 }) {
   const { xScale, yScale } = useTimeline();
-  const monthLabel = (iso: string) => {
-    const [y, m] = iso.split("-");
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    return `${months[Number(m) - 1] ?? m} ${y}`;
-  };
   return (
     <g aria-label="ISM PMI hand-curated markers">
       {markers.map((m) => {
         const x = xScale(new Date(m.date));
         const y = yScale((m.value - 50) * scale);
-        const label = `ISM PMI ${m.value.toFixed(1)} · ${monthLabel(m.date)} · open ISM source`;
+        const label = `ISM PMI ${m.value.toFixed(1)} · ${formatMonth(m.date)} · open ISM source`;
         return (
           <a
             key={m.date}
@@ -616,7 +595,7 @@ function Tooltip({
       style={{ [isLeftHalf ? "left" : "right"]: `${isLeftHalf ? xPercent + 2 : 100 - xPercent + 2}%` }}
     >
       <div className="text-[10px] uppercase tracking-[0.06em] text-paper-2/80">
-        {formatTooltipDate(point.iso)}
+        {formatMonth(point.iso)}
       </div>
       <div className="mt-0.5 text-[16px] text-paper">
         {point.value.toFixed(valueDecimals)}
@@ -624,11 +603,4 @@ function Tooltip({
       </div>
     </div>
   );
-}
-
-function formatTooltipDate(iso: string): string {
-  const [y, m] = iso.split("-");
-  if (!y || !m) return iso;
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  return `${months[Number(m) - 1] ?? m} ${y}`;
 }

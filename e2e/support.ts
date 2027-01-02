@@ -13,6 +13,9 @@ export async function visit(page: Page, baseURL: string | undefined, path: strin
     if (msg.type() !== "error") return;
     const at = msg.location().url;
     if (at && isVercelInternal(at)) return;
+    // Same local 404. Under `nosniff` the browser also refuses to run its body
+    // as a script, and it logs that against the page, not the script's URL.
+    if (msg.text().includes(`'${origin}/_vercel/`)) return;
     problems.push(`console error: ${msg.text()}${at ? ` (${at})` : ""}`);
   });
   page.on("pageerror", (err) => problems.push(`uncaught exception: ${err.message}`));
