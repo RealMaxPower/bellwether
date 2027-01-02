@@ -54,632 +54,632 @@
     {
       "industry": "Accommodation & Food Services",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Accommodation & Food Services",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Accommodation & Food Services",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Accommodation & Food Services",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Accommodation & Food Services",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Agriculture, Forestry, Fishing & Hunting",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Agriculture, Forestry, Fishing & Hunting",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Agriculture, Forestry, Fishing & Hunting",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Agriculture, Forestry, Fishing & Hunting",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Agriculture, Forestry, Fishing & Hunting",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Arts, Entertainment & Recreation",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Arts, Entertainment & Recreation",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Arts, Entertainment & Recreation",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Arts, Entertainment & Recreation",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Arts, Entertainment & Recreation",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Construction",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Construction",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Construction",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Construction",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Construction",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Educational Services",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Educational Services",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Educational Services",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Educational Services",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Educational Services",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Finance & Insurance",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Finance & Insurance",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Finance & Insurance",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Finance & Insurance",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Finance & Insurance",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Health Care & Social Assistance",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Health Care & Social Assistance",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Health Care & Social Assistance",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Health Care & Social Assistance",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Health Care & Social Assistance",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Information",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Information",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Information",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Information",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Information",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Management of Companies & Support Services",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Management of Companies & Support Services",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Management of Companies & Support Services",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Management of Companies & Support Services",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Management of Companies & Support Services",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Mining",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Mining",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Mining",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Mining",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Mining",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Other Services",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Other Services",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Other Services",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Other Services",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Other Services",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Professional, Scientific & Technical Services",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Professional, Scientific & Technical Services",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Professional, Scientific & Technical Services",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Professional, Scientific & Technical Services",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Professional, Scientific & Technical Services",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Public Administration",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Public Administration",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Public Administration",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Public Administration",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Public Administration",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Real Estate, Rental & Leasing",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Real Estate, Rental & Leasing",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Real Estate, Rental & Leasing",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Real Estate, Rental & Leasing",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Real Estate, Rental & Leasing",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Retail Trade",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Retail Trade",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Retail Trade",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Retail Trade",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Retail Trade",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Transportation & Warehousing",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Transportation & Warehousing",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Transportation & Warehousing",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Transportation & Warehousing",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Transportation & Warehousing",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Utilities",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Utilities",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Utilities",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Utilities",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Utilities",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Wholesale Trade",
       "regime": "bretton-woods",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Wholesale Trade",
       "regime": "stagflation",
-      "score": 0,
+      "score": null,
       "narrative": "Services PMI did not exist during this regime (started 1997). Cell is a placeholder — no primary-source data available.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Wholesale Trade",
       "regime": "great-moderation",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — Services PMI covers only the latter half of this regime (1997-2007). Score pending editorial research.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Wholesale Trade",
       "regime": "crisis-recovery",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     },
     {
       "industry": "Wholesale Trade",
       "regime": "pandemic-reshoring",
-      "score": 0,
+      "score": null,
       "narrative": "Editorial scaffold — score pending editorial research from primary ISM Services Reports on Business.",
-      "provenance": "hand-estimate"
+      "provenance": "no-data"
     }
   ]
 }

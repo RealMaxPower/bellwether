@@ -61,7 +61,7 @@ export function NumberedIndex({ policies, onSelect }: NumberedIndexProps) {
               <button
                 type="button"
                 onClick={() => onSelect(policy.id)}
-                className="group flex h-full w-full flex-col gap-1.5 bg-paper px-4 py-4 text-left transition-colors hover:bg-paper-2 focus:outline-hidden focus-visible:bg-paper-2"
+                className="group flex h-full w-full flex-col gap-1.5 bg-paper px-4 py-4 text-left transition-colors hover:bg-paper-2 focus:outline-hidden focus-visible:bg-paper-2 focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink-700"
               >
                 <div className="flex items-center gap-2.5">
                   <span

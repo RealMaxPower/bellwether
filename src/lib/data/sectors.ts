@@ -16,6 +16,7 @@ export const sectorProvenanceSchema = z.enum([
   "ism-licensed",
   "third-party",
   "wayback-archive",
+  "no-data",
 ]);
 export type SectorProvenance = z.infer<typeof sectorProvenanceSchema>;
 
@@ -24,16 +25,26 @@ export const sectorProvenanceLabels: Record<SectorProvenance, string> = {
   "ism-licensed": "ISM (licensed)",
   "third-party": "Third-party research",
   "wayback-archive": "Wayback / ISM monthly reports",
+  "no-data": "No data",
 };
 
-export const sectorCellSchema = z.object({
-  industry: z.string(),
-  regime: z.string(),
-  score: z.number().int().gte(-100).lte(100),
-  narrative: z.string(),
-  provenance: sectorProvenanceSchema,
-  sourceUrl: z.url().optional(),
-});
+export const sectorCellSchema = z
+  .object({
+    industry: z.string(),
+    regime: z.string(),
+    /**
+     * null means there is no score, which is not the same as 0. The Services
+     * scaffold used to ship 0 with provenance "hand-estimate" in every cell,
+     * so the heatmap drew 72 unresearched cells as a measured, neutral "+0".
+     */
+    score: z.number().int().gte(-100).lte(100).nullable(),
+    narrative: z.string(),
+    provenance: sectorProvenanceSchema,
+    sourceUrl: z.url().optional(),
+  })
+  .refine((c) => (c.score === null) === (c.provenance === "no-data"), {
+    message: 'score must be null exactly when provenance is "no-data"',
+  });
 
 export const sectorsFileSchema = z.object({
   id: z.string(),
@@ -160,12 +171,12 @@ export function loadSectors(): SectorsFile {
 
 /**
  * Services / NMI heatmap data. Starts from the 90-cell scaffold (18 services
- * industries × 5 policy regimes) where every cell ships with score 0 and a
- * narrative explaining either (a) the regime predates Services PMI's 1997
- * launch, or (b) editorial research is pending. Then overlays Wayback-
- * derived scores onto the 18 Pandemic-regime cells from
- * data/services-industry-monthly-wayback.json — same pattern as the Mfg
- * loader. The other four regimes keep the placeholder narrative.
+ * industries × 5 policy regimes) where every cell ships with no score
+ * (`score: null`, provenance "no-data") and a narrative explaining either
+ * (a) the regime predates Services PMI's 1997 launch, or (b) editorial
+ * research is pending. Then overlays Wayback-derived scores onto the 18
+ * Pandemic-regime cells from data/services-industry-monthly-wayback.json —
+ * same pattern as the Mfg loader. The other four regimes stay "no data".
  */
 export function loadSectorsServices(): SectorsFile {
   const base = sectorsFileSchema.parse(sectorsServicesRaw);

@@ -220,7 +220,10 @@
 
     --accent: 216 168 92;
     --accent-muted: 168 122 42;
-    --accent-dark: 126 90 23;
+    /* "accent-dark" is the accent used for text. On light paper that means the
+       darker ochre; here it has to be the lighter one. Left at the light-mode
+       value it was 2.8:1 against this background; this is 8.2:1. */
+    --accent-dark: 216 168 92;
   }
 
   html {

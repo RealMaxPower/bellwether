@@ -24,7 +24,7 @@ export function PageHero({ number, eyebrow, headline, lede, meta }: PageHeroProp
     <section className="mx-auto grid max-w-[1280px] grid-cols-1 gap-12 border-b border-paper-edge px-8 pb-7 pt-10 lg:grid-cols-[1fr_320px] lg:items-end">
       <div>
         <p className="eyebrow mb-6">
-          <span className="text-ink-300">{num} ·</span> {eyebrow}
+          <span>{num} ·</span> {eyebrow}
         </p>
         <h1 className="max-w-[14ch] font-serif text-[clamp(2.5rem,5vw+1rem,3.75rem)] font-normal italic leading-none tracking-tight text-ink-700 [&_em]:not-italic [&_em]:font-semibold [&_em]:text-oxblood">
           {headline}

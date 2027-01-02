@@ -19,6 +19,17 @@ const NAV = [
 
 const SOURCE_URL = "https://github.com/RealMaxPower/bellwether";
 
+/**
+ * Whether `pathname` is inside the section at `href`. An exact match left the
+ * Fed Chair tab unlit on /fed-chair/volcker-1979. The trailing slash keeps
+ * /about-the-data from lighting /about.
+ */
+function isInSection(pathname: string | null, href: string): boolean {
+  if (!pathname) return false;
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -89,13 +100,13 @@ export function SiteHeader() {
       {/* The tab row needs ~830px; below lg the sections live in MobileMenu instead. */}
       <nav aria-label="Primary" className="hidden border-b border-ink-700 bg-paper px-8 lg:flex">
         {NAV.map((item, i) => {
-          const active = pathname === item.href;
+          const active = isInSection(pathname, item.href);
           const num = String(i + 1).padStart(2, "0");
           return (
             <Link
               key={item.href}
               href={item.href}
-              aria-current={active ? "page" : undefined}
+              aria-current={pathname === item.href ? "page" : active ? "true" : undefined}
               className={cn(
                 "-mb-px flex items-center gap-2.5 border-b-2 px-5 pb-3 pt-3.5 font-sans text-[12px] font-medium uppercase tracking-[0.08em] transition-colors",
                 active
@@ -106,7 +117,7 @@ export function SiteHeader() {
               <span
                 className={cn(
                   "font-mono text-[10px] font-normal",
-                  active ? "text-oxblood" : "text-ink-300",
+                  active ? "text-oxblood" : "text-ink-400",
                 )}
               >
                 {num}
@@ -146,13 +157,13 @@ function MobileMenu({
         </SheetTitle>
         <nav aria-label="Primary" className="mt-6 border-t border-ink-700">
           {NAV.map((item, i) => {
-            const active = pathname === item.href;
+            const active = isInSection(pathname, item.href);
             const num = String(i + 1).padStart(2, "0");
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                aria-current={active ? "page" : undefined}
+                aria-current={pathname === item.href ? "page" : active ? "true" : undefined}
                 // Tapping the current section doesn't change the route, so close explicitly.
                 onClick={() => onOpenChange(false)}
                 className={cn(
@@ -163,7 +174,7 @@ function MobileMenu({
                 <span
                   className={cn(
                     "font-mono text-[10px] font-normal",
-                    active ? "text-oxblood" : "text-ink-300",
+                    active ? "text-oxblood" : "text-ink-400",
                   )}
                 >
                   {num}

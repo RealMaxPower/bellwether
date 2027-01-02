@@ -3,7 +3,7 @@ import { SectorHeatmap } from "@/components/heatmap/sector-heatmap";
 import { PageHero } from "@/components/layout/page-hero";
 import { GlossaryTerm } from "@/components/ui/glossary-term";
 import { loadSectors, loadSectorsServices } from "@/lib/data/sectors";
-import { getMergedPMI } from "@/lib/data/series";
+import { getMergedNMI, getMergedPMI } from "@/lib/data/series";
 import { cn } from "@/lib/utils";
 
 type Report = "manufacturing" | "services";
@@ -15,16 +15,24 @@ interface HeatmapPageProps {
 export default async function HeatmapPage({ searchParams }: HeatmapPageProps) {
   const params = (await searchParams) ?? {};
   const report: Report = params.report === "services" ? "services" : "manufacturing";
-  const sectors = report === "services" ? loadSectorsServices() : loadSectors();
-  const pmi = getMergedPMI();
-  const first = pmi.observations[0];
-  const last = pmi.observations[pmi.observations.length - 1];
-  if (!first || !last) throw new Error("PMI series has no observations");
+  // Loaded for both views: the toggle describes Services whichever is on screen.
+  const servicesSectors = loadSectorsServices();
+  const sectors = report === "services" ? servicesSectors : loadSectors();
+  // The headline series of the report on screen. This read Manufacturing for
+  // both, so the Services view claimed coverage from 1948.
+  const headline = report === "services" ? getMergedNMI() : getMergedPMI();
+  const first = headline.observations[0];
+  const last = headline.observations[headline.observations.length - 1];
+  if (!first || !last) throw new Error("Headline series has no observations");
   const seriesStart = first.date.slice(0, 4);
   const seriesEnd = last.date.slice(0, 4);
 
   const waybackCells = sectors.cells.filter((c) => c.provenance === "wayback-archive").length;
   const handEstimateCells = sectors.cells.filter((c) => c.provenance === "hand-estimate").length;
+  const noDataCells = sectors.cells.filter((c) => c.score === null).length;
+
+  const servicesCells = servicesSectors.cells;
+  const servicesScored = servicesCells.filter((c) => c.score !== null).length;
 
   return (
     <div className="bg-paper">
@@ -40,11 +48,22 @@ export default async function HeatmapPage({ searchParams }: HeatmapPageProps) {
           report === "services" ? (
             <>
               Behind the <GlossaryTerm slug="services-pmi">Services PMI</GlossaryTerm> sit
-              eighteen non-manufacturing industries, from Construction to Health Care. The
-              matrix below is currently a 90-cell editorial scaffold — score 0 in every cell —
-              pending research from primary ISM Services Reports on Business. Three of the five
-              policy regimes (Bretton Woods, Stagflation, much of Great Moderation) predate
-              Services PMI&apos;s 1997 launch, so no primary-source data exists for those eras.
+              eighteen non-manufacturing industries, from Construction to Health Care.{" "}
+              {waybackCells > 0 ? (
+                <>
+                  So far only the Pandemic &amp; Reshoring column of the matrix below is scored,
+                  from primary ISM Services Reports on Business; the other {noDataCells} cells
+                  show n/a.
+                </>
+              ) : (
+                <>
+                  The matrix below has no scores yet: every cell shows n/a, pending research from
+                  primary ISM Services Reports on Business.
+                </>
+              )}{" "}
+              Three of the five policy regimes (Bretton Woods, Stagflation, much of Great
+              Moderation) predate Services PMI&apos;s 1997 launch, so no primary-source data
+              exists for those eras.
             </>
           ) : (
             <>
@@ -64,7 +83,14 @@ export default async function HeatmapPage({ searchParams }: HeatmapPageProps) {
       />
 
       <div className="mx-auto max-w-[1280px] px-8 py-7">
-        <ReportToggle active={report} />
+        <ReportToggle
+          active={report}
+          servicesSub={
+            servicesScored === 0
+              ? "18 industries · data forthcoming"
+              : `18 industries · ${servicesScored} of ${servicesCells.length} cells scored`
+          }
+        />
 
         {report === "services" ? (
           <p className="mb-6 max-w-[80ch] border-l-2 border-oxblood/60 bg-paper-2/50 px-4 py-3 font-serif text-[13px] leading-snug text-ink-500">
@@ -76,8 +102,8 @@ export default async function HeatmapPage({ searchParams }: HeatmapPageProps) {
             monthly Services Reports on Business (<GlossaryTerm slug="rob">ROB</GlossaryTerm>)
             archived on the Wayback Machine — score is each industry&apos;s growth-month
             percentage, mapped to the −100…+100 scale. The other{" "}
-            {sectors.cells.length - waybackCells}{" "}cells across four pre-Pandemic regimes are
-            scaffold placeholders pending editorial research; three of those four regimes
+            {noDataCells}{" "}cells across four pre-Pandemic regimes have no data yet and show
+            &quot;n/a&quot;, pending editorial research; three of those four regimes
             (Bretton Woods, Stagflation, most of the Great Moderation) predate Services
             PMI&apos;s 1997 launch entirely and will permanently remain &quot;n/a&quot;. Hover or
             click a cell for its citation chain;{" "}
@@ -96,7 +122,7 @@ export default async function HeatmapPage({ searchParams }: HeatmapPageProps) {
             monthly Reports on Business (<GlossaryTerm slug="rob">ROB</GlossaryTerm>) archived
             on the Wayback Machine — score is each industry&apos;s growth-month percentage,
             mapped to the −100…+100 scale. The other{" "}
-            {handEstimateCells - waybackCells > 0 ? handEstimateCells : "remaining"}{" "}cells across four regimes
+            {handEstimateCells}{" "}cells across four regimes
             remain editorial estimates because comparable per-month industry-level data
             isn&apos;t publicly archived for those eras. Hover or click a cell for its citation
             chain;{" "}
@@ -106,13 +132,14 @@ export default async function HeatmapPage({ searchParams }: HeatmapPageProps) {
             tracks every cell&apos;s provenance.
           </p>
         )}
-        <SectorHeatmap data={sectors} />
+        {/* Keyed so a cell selected in one report is not carried into the other. */}
+        <SectorHeatmap key={report} data={sectors} />
       </div>
     </div>
   );
 }
 
-function ReportToggle({ active }: { active: Report }) {
+function ReportToggle({ active, servicesSub }: { active: Report; servicesSub: string }) {
   const tabs: { report: Report; href: string; label: string; sub: string }[] = [
     {
       report: "manufacturing",
@@ -124,7 +151,7 @@ function ReportToggle({ active }: { active: Report }) {
       report: "services",
       href: "/heatmap?report=services",
       label: "Services",
-      sub: "18 industries · data forthcoming",
+      sub: servicesSub,
     },
   ];
   return (
@@ -147,7 +174,7 @@ function ReportToggle({ active }: { active: Report }) {
             <span
               className={cn(
                 "mt-0.5 text-[10px] tracking-normal",
-                isActive ? "text-paper/70" : "text-ink-300",
+                isActive ? "text-paper/70" : "text-ink-400",
               )}
             >
               {t.sub}

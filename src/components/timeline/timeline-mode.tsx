@@ -140,6 +140,8 @@ export function TimelineMode({
           <PMITimeline
             observations={pmiObservations}
             recessions={recessions}
+            seriesLabel={seriesLabel}
+            interactiveChildren
             yTicks={yTicks}
             yDomain={yDomain}
             threshold={threshold}

@@ -30,6 +30,7 @@ export default async function FedChairScenarioPage({
         </div>
       )}
       <ScenarioRunner
+        key={scenario.id}
         scenario={scenario}
         pmiObservations={pmi.observations}
         recessions={recessions.periods}

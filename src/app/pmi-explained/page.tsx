@@ -180,7 +180,7 @@ export default function PMIExplainedPage() {
       </h2>
 
       <h3 className="mt-6 font-serif text-title-2 text-ink-700">Three numbers, in order</h3>
-      <ol className="mt-2 list-decimal space-y-2 pl-5 text-body text-ink-500 marker:text-ink-300">
+      <ol className="mt-2 list-decimal space-y-2 pl-5 text-body text-ink-500 marker:text-ink-400">
         <li>
           <strong className="text-ink-700">The headline level</strong>{" "}
           — above or below 50, and by how much.
@@ -229,7 +229,7 @@ export default function PMIExplainedPage() {
       </p>
 
       <h3 className="mt-6 font-serif text-title-2 text-ink-700">The most common misreads</h3>
-      <ul className="mt-2 list-disc space-y-2 pl-5 text-body text-ink-500 marker:text-ink-300">
+      <ul className="mt-2 list-disc space-y-2 pl-5 text-body text-ink-500 marker:text-ink-400">
         <li>
           <strong className="text-ink-700">Crossing vs. magnitude.</strong>{" "}
           A print of 50.2 vs. 49.8 is statistically indistinguishable. The press will report a

@@ -11,9 +11,21 @@ export interface PMITimelineProps {
   recessions: readonly RecessionPeriod[];
   /** Optional max date — anything after is hidden (Fed Chair era-lock). */
   maxDate?: Date;
+  /**
+   * Name of the primary series, for the chart's accessible label. The label
+   * used to say "Manufacturing series" on every chart, including the INDPRO
+   * and Services ones. Default "ISM Manufacturing PMI".
+   */
+  seriesLabel?: string;
   className?: string;
   /** Render children inside the SVG, on top of the PMI series. Use for the policy lane. */
   children?: React.ReactNode;
+  /**
+   * Set when `children` contains links or buttons (the policy lane does). The
+   * chart is then exposed as a group, because role="img" hides everything
+   * inside it from assistive technology.
+   */
+  interactiveChildren?: boolean;
   /** Callback when the user hovers a month. */
   onHoverDate?: (iso: string | null) => void;
   /** Override chart dimensions (used for compact embeddings like fed-chair). */
@@ -80,8 +92,10 @@ export function PMITimeline({
   observations,
   recessions,
   maxDate,
+  seriesLabel = "ISM Manufacturing PMI",
   className,
   children,
+  interactiveChildren = false,
   onHoverDate,
   dims,
   yTicks = DEFAULT_Y_TICKS,
@@ -116,6 +130,16 @@ export function PMITimeline({
   const domainEnd = data[data.length - 1]?.date ?? new Date();
   const resolvedDims = dims ?? DEFAULT_DIMS;
 
+  // role="img" makes everything inside presentational, which hides the marker
+  // links from assistive technology. A chart that contains links is a group.
+  const interactive = interactiveChildren || Boolean(pmiMarkers && pmiMarkers.length > 0);
+  // UTC, because the dates are UTC midnights: getFullYear() reads a series
+  // starting 1948-01-01 as 1947 anywhere west of Greenwich, and differs
+  // between the server render and the browser.
+  const label =
+    `${seriesLabel}, ${domainStart.getUTCFullYear()} to ${domainEnd.getUTCFullYear()}, ` +
+    `with NBER recession bands and an expansion/contraction threshold at ${threshold}`;
+
   return (
     <TimelineProvider
       domainStart={domainStart}
@@ -127,8 +151,8 @@ export function PMITimeline({
         <svg
           viewBox={`0 0 ${resolvedDims.width} ${resolvedDims.height}`}
           className="w-full"
-          role="img"
-          aria-label={`Manufacturing series from ${domainStart.getFullYear()} to present, with recession bands and an expansion/contraction threshold at ${threshold}`}
+          role={interactive ? "group" : "img"}
+          aria-label={label}
         >
           <RecessionBands recessions={recessions} />
           <YGridLines yTicks={yTicks} />
@@ -175,8 +199,8 @@ function Axes({ yTicks, valueDecimals }: { yTicks: readonly number[]; valueDecim
 
   // X-axis ticks every 5 years across the domain, full 4-digit years.
   const [start, end] = xScale.domain() as [Date, Date];
-  const startYear = Math.ceil(start.getFullYear() / 5) * 5;
-  const endYear = end.getFullYear();
+  const startYear = Math.ceil(start.getUTCFullYear() / 5) * 5;
+  const endYear = end.getUTCFullYear();
   const xTicks: { x: number; label: string }[] = [];
   for (let y = startYear; y <= endYear; y += 5) {
     const x = xScale(new Date(`${y}-01-01`));
@@ -446,10 +470,19 @@ function PMIMarkers({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={label}
-            className="cursor-pointer focus:outline-hidden"
+            className="group cursor-pointer focus:outline-hidden"
           >
             {/* Larger transparent hit target so the dot is easy to click. */}
             <circle cx={x} cy={y} r={10} className="fill-transparent" />
+            {/* Keyboard focus ring. The default outline is suppressed above
+                because browsers draw it around the whole hit target. */}
+            <circle
+              cx={x}
+              cy={y}
+              r={8}
+              className="fill-none stroke-transparent group-focus-visible:stroke-ink-700"
+              strokeWidth={2}
+            />
             <circle
               cx={x}
               cy={y}

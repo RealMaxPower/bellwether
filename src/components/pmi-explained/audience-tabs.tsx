@@ -173,23 +173,47 @@ const AUDIENCES: readonly Audience[] = [
 export function AudienceTabs() {
   const [active, setActive] = React.useState<AudienceKey>("beginner");
   const current = AUDIENCES.find((a) => a.key === active) ?? AUDIENCES[0]!;
+  const tabRefs = React.useRef<Partial<Record<AudienceKey, HTMLButtonElement | null>>>({});
+
+  // role="tab" tells a screen-reader user that the arrow keys move between
+  // tabs and that Tab moves on to the panel. Without this handler neither was
+  // true: every tab was its own stop and the arrows did nothing.
+  const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = AUDIENCES.length - 1;
+    let next: number;
+    if (event.key === "ArrowRight") next = index === last ? 0 : index + 1;
+    else if (event.key === "ArrowLeft") next = index === 0 ? last : index - 1;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = last;
+    else return;
+    event.preventDefault();
+    const key = AUDIENCES[next]!.key;
+    setActive(key);
+    tabRefs.current[key]?.focus();
+  };
 
   return (
     <div className="mt-6">
       <div role="tablist" aria-label="Audience-specific reading guides" className="flex flex-wrap gap-1.5">
-        {AUDIENCES.map((a) => {
+        {AUDIENCES.map((a, index) => {
           const isActive = a.key === active;
           return (
             <button
               key={a.key}
+              ref={(el) => {
+                tabRefs.current[a.key] = el;
+              }}
               role="tab"
               type="button"
               aria-selected={isActive}
               aria-controls={`audience-panel-${a.key}`}
               id={`audience-tab-${a.key}`}
+              tabIndex={isActive ? 0 : -1}
               onClick={() => setActive(a.key)}
+              onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
                 "border px-3.5 py-1.5 font-sans text-[11px] font-medium uppercase tracking-[0.08em] transition-colors",
+                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-700",
                 isActive
                   ? "border-oxblood bg-oxblood text-paper"
                   : "border-paper-edge bg-paper text-ink-400 hover:border-ink-700 hover:text-ink-700",
@@ -207,7 +231,8 @@ export function AudienceTabs() {
         role="tabpanel"
         id={`audience-panel-${current.key}`}
         aria-labelledby={`audience-tab-${current.key}`}
-        className="editorial-prose mt-4"
+        tabIndex={0}
+        className="editorial-prose mt-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-700"
       >
         {current.body}
       </div>
