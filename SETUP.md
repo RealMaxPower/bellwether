@@ -33,7 +33,7 @@ echo "FRED_API_KEY=your_key" > .env.local
 npm run refresh-data
 ```
 
-Get a FRED key for free at <https://fred.stlouisfed.org/docs/api/api_key.html>. ISM Wayback and forecasts.org imports are documented in [data/CONTRIBUTING.md](data/CONTRIBUTING.md). The `scripts/generate-synthetic-data.mjs` fallback exists for keyless dev environments but isn't used at build time.
+Get a FRED key for free at <https://fred.stlouisfed.org/docs/api/api_key.html>. ISM Wayback and forecasts.org imports are documented in [data/CONTRIBUTING.md](data/CONTRIBUTING.md). You do not need a key to run the site: every data file is checked in.
 
 ## Verify
 
@@ -49,7 +49,7 @@ npm run test         # vitest — 11 tests covering data integrity + blend math 
 |---|---|
 | P0.E1 (Repo & tooling) | `package.json`, `tsconfig.json` (strict + `noUncheckedIndexedAccess`), Tailwind + Prettier + ESLint |
 | P0.E2 (Design system) | Tokens in `tailwind.config.ts`, primitives in `src/components/ui/*`, `/style-guide` route |
-| P0.E3 (Data pipeline) | Zod schemas in `src/lib/data/schemas.ts`, typed loaders in `src/lib/data/series.ts`, `scripts/generate-synthetic-data.mjs` + `scripts/fetch-fred.ts`, contract test in `series.test.ts` |
+| P0.E3 (Data pipeline) | Zod schemas in `src/lib/data/schemas.ts`, typed loaders in `src/lib/data/series.ts`, `scripts/fetch-fred.ts`, contract test in `series.test.ts` |
 | P0.E4 (Content schema) | `src/lib/content/policy-schema.ts`, loader in `load-policies.ts`, 9 seed policies in `_policies-data.ts` (Bretton Woods, oil shock, Volcker, NAFTA, COVID, TCJA, China tariffs, post-COVID inflation, CHIPS) |
 | P1.E1 (Timeline core) | `src/components/timeline/pmi-timeline.tsx` — D3 + custom SVG, NBER bands, 50-line, hover tooltip |
 | P1.E2 (Policy lane) | `src/components/timeline/policy-lane.tsx` — color-coded markers, collision-stacked, keyboard-accessible |
@@ -73,7 +73,6 @@ Phase 5 (polish & launch) is intentionally untouched — that's a deliberate han
 
 - Fed Chair has **all 5** scenarios authored, not just 1 (P3.E2 was 5 separate tasks)
 - Timeline uses a **custom SVG** approach with shared D3 scales between PMI spine and policy lane via a `TimelineContext` — cleaner than the spike route P1.E1.T1 anticipated
-- The synthetic data generator gives a usable dev experience with realistic recession dips before the user has a FRED key
 
 ## UX Pilot mocks
 

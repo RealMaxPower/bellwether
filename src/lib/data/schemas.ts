@@ -1,52 +1,5 @@
 import { z } from "zod";
-
-const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD");
-
-/**
- * Hosts a citation may point at. Every sourceUrl in this repo is written by a
- * scraper reading untrusted remote HTML, and ends up rendered as an `href`, so
- * `z.url()` alone is not enough — it accepts `javascript:` and
- * `data:` URLs, which would make a poisoned row in an auto-generated data PR
- * an XSS vector. (Those PRs are thousands of lines of JSON churn; a single
- * altered URL is not something review reliably catches.)
- *
- * Keep in sync with the importers in scripts/:
- *   web.archive.org  — import-wayback-*.ts
- *   ismworld.org     — ISM primary releases
- *   prnewswire.com   — import-prnewswire-ism.ts
- *   nber.org         — recession dating, verified by verify-nber.ts
- *   forecasts.org    — import-forecastsorg.ts historical mirror
- *   stlouisfed.org   — FRED
- */
-const CITATION_HOSTS = [
-  "web.archive.org",
-  "ismworld.org",
-  "prnewswire.com",
-  "nber.org",
-  "forecasts.org",
-  "stlouisfed.org",
-] as const;
-
-/**
- * An https URL on a known citation host. Rejects any other scheme outright,
- * so `javascript:`/`data:` can never reach an href.
- */
-const sourceUrlSchema = z
-  .url()
-  .refine((raw) => {
-    let parsed: URL;
-    try {
-      parsed = new URL(raw);
-    } catch {
-      return false;
-    }
-    if (parsed.protocol !== "https:") return false;
-    // Match the registrable domain so `www.` and other subdomains pass, while
-    // `nber.org.evil.com` and `notnber.org` do not.
-    return CITATION_HOSTS.some(
-      (host) => parsed.hostname === host || parsed.hostname.endsWith(`.${host}`),
-    );
-  }, `sourceUrl must be an https URL on a known citation host (${CITATION_HOSTS.join(", ")})`);
+import { isoDateSchema, monthStartSchema, sourceUrlSchema } from "./primitives";
 
 /**
  * How a piece of data came to be in this repo. Drives UI badges and the
@@ -74,7 +27,7 @@ export const provenanceLabels: Record<Provenance, string> = {
 };
 
 export const monthlyObservationSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-01$/, "expected YYYY-MM-01"),
+  date: monthStartSchema,
   value: z.number(),
 });
 export type MonthlyObservation = z.infer<typeof monthlyObservationSchema>;
@@ -93,8 +46,8 @@ export const monthlySeriesSchema = z.object({
 export type MonthlySeries = z.infer<typeof monthlySeriesSchema>;
 
 export const recessionPeriodSchema = z.object({
-  peak: z.string().regex(/^\d{4}-\d{2}-01$/),
-  trough: z.string().regex(/^\d{4}-\d{2}-01$/),
+  peak: monthStartSchema,
+  trough: monthStartSchema,
   label: z.string().optional(),
   sourceUrl: sourceUrlSchema,
 });
@@ -156,23 +109,41 @@ export type SubindexName = (typeof subindexNames)[number];
  * (rare — the lists usually account for all 18).
  */
 export const industryMonthlyRowSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-01$/),
+  date: monthStartSchema,
   growing: z.array(z.string()),
   contracting: z.array(z.string()),
   sourceUrl: sourceUrlSchema,
 });
 export type IndustryMonthlyRow = z.infer<typeof industryMonthlyRowSchema>;
 
-export const industryMonthlyFileSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  source: z.string(),
-  provenance: provenanceSchema,
-  lastVerifiedAt: isoDateSchema,
-  /** The canonical 18 names; rows reference these. */
-  industries: z.array(z.string()).length(18),
-  observations: z.array(industryMonthlyRowSchema),
-});
+export const industryMonthlyFileSchema = z
+  .object({
+    id: z.string(),
+    title: z.string(),
+    source: z.string(),
+    provenance: provenanceSchema,
+    lastVerifiedAt: isoDateSchema,
+    /** The canonical 18 names; rows reference these. */
+    industries: z.array(z.string()).length(18),
+    observations: z.array(industryMonthlyRowSchema),
+  })
+  .superRefine((file, ctx) => {
+    // The heatmap looks industries up by name, so a misspelt one is not an
+    // error there: it just stops counting toward the industry's score.
+    const known = new Set(file.industries);
+    for (const [i, row] of file.observations.entries()) {
+      for (const side of ["growing", "contracting"] as const) {
+        for (const name of row[side]) {
+          if (known.has(name)) continue;
+          ctx.addIssue({
+            code: "custom",
+            path: ["observations", i, side],
+            message: `${row.date}: "${name}" is not one of the file's industries`,
+          });
+        }
+      }
+    }
+  });
 export type IndustryMonthlyFile = z.infer<typeof industryMonthlyFileSchema>;
 
 /**
@@ -181,7 +152,7 @@ export type IndustryMonthlyFile = z.infer<typeof industryMonthlyFileSchema>;
  * row per scraped page; loaders project this into per-subindex MonthlySeries.
  */
 export const subindexRowSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-01$/),
+  date: monthStartSchema,
   composite: z.number(),
   newOrders: z.number(),
   production: z.number(),
@@ -261,7 +232,7 @@ export const servicesDefaultWeights: Record<ServicesSubindexName, number> = {
  * the four headline subindices. Parallel to subindexRowSchema for Mfg.
  */
 export const servicesSubindexRowSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-01$/),
+  date: monthStartSchema,
   composite: z.number(),
   businessActivity: z.number(),
   newOrders: z.number(),

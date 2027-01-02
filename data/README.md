@@ -4,17 +4,14 @@ This directory contains the data Bellwether ships with — checked-in JSON snaps
 
 ## FRED snapshots — `fred/`
 
-Pulled via `npm run refresh-data` (requires `FRED_API_KEY`). The legacy NAPM* files are vestigial — FRED removed all 22 ISM series in June 2016 (see [LICENSING.md](LICENSING.md)) and they ship as inert synthetic stubs.
+Pulled via `npm run refresh-data` (requires `FRED_API_KEY`). There is no PMI here: FRED removed all 22 ISM series in June 2016 (see [LICENSING.md](LICENSING.md)).
 
 | File | Series |
 |------|--------|
 | `fred/INDPRO.json` | Industrial Production: Total Index (the timeline spine) |
 | `fred/IPMAN.json` | Industrial Production: Manufacturing |
 | `fred/FEDFUNDS.json` | Effective Federal Funds Rate |
-| `fred/USREC.json` | NBER recession indicator |
-| `fred/NAPM.json`, `fred/NAPM*I.json` | Legacy ISM stubs — retained for type compatibility, not user-facing, and **not** valid to reconcile against (see below) |
-
-The NAPM stubs are inert in every sense: `npm run refresh-data` does not fetch them, nothing rewrites their `lastVerifiedAt`, and their values are synthetic. Anything that compares real data against them fails by construction while appearing to pass — `reconcile-ism.ts` did exactly that until 2026-08, which is why `ism-spot-checks.json` sat empty. Reconcile against the Wayback and curated series instead.
+| `fred/USREC.json` | NBER recession periods (hand-curated; not fetched) |
 
 ## ISM Manufacturing — Wayback + historical mirror
 
@@ -58,7 +55,7 @@ Services started in 1997 and has no third-party historical mirror, so the stack 
 ## Refresh policy
 
 - FRED — refresh as often as you like via `npm run refresh-data`. The script stamps `provenance: "fred"` and a `lastVerifiedAt` automatically.
-- Wayback — append-only via the import scripts in `scripts/import-wayback-*.ts`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow per data layer.
+- Wayback — append-only via the import scripts in `scripts/import-wayback-*.ts`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow per data layer, and for [what to do when archive.org refuses](CONTRIBUTING.md#when-archiveorg-refuses).
 - forecasts.org — generally a one-shot import (the source page froze at August 2014). Re-run via `npm run import-historical` if the page ever updates.
 
 ## Schema

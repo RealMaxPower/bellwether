@@ -15,17 +15,27 @@ For each calendar month it:
 1. CDX-queries Wayback for snapshots in the release window (the 30-45 days after ISM publishes the report — the first business day of the following month).
 2. Queries both modern URL eras — `ismworld.org/supply-management-news-and-reports/reports/ism-report-on-business/pmi/{month}/` (2018-mid → 2025-07) and `.../ism-pmi-reports/pmi/{month}/` (2025-08 → present, after ISM renamed the path segment) — then falls back to the legacy `ism.ws/ISMReport/MfgROB.cfm` rotating page (pre-2018 era). The old URLs now 301 to the new ones, and the CDX query filters to `statuscode:200`, so querying only the old path silently returned nothing from 2025-08 onward and froze both scrapers at 2025-07 for a year. Add a new segment here if ISM renames it again.
 3. Walks snapshots in chronological order, taking the earliest one whose `<title>` contains both the expected month name and year. This guards against the legacy rotating page still showing the *previous* month's content on its earliest captures of the release window.
-4. Extracts the value with `/PMI[^.]{0,300}?registered\s+(?:an\s+)?([0-9]{1,3}(?:\.[0-9])?)\s*percent/i` — handles both the common one-decimal form ("60.7 percent") and ISM's occasional whole-number form ("59 percent").
+4. Extracts the value with the sector's `valueRe` in [`scripts/lib/wayback-sectors.ts`](../scripts/lib/wayback-sectors.ts) — handles the common one-decimal form ("60.7 percent"), ISM's occasional whole-number form ("59 percent") and a qualifier before the number ("an all-time high of 63.7 percent").
 5. Records `sourceUrl = https://web.archive.org/web/{timestamp}/{ism_url}` — a stable, primary-source citation that doesn't decay even if ISM later restructures or pulls the live page.
 
-Wayback's CDX API rate-limits hard. The script paces at 1.5s between requests with retry-on-503. A full backfill takes ~10 minutes. Re-runs are append-only — already-collected months are skipped, so it's safe to re-run with a wider range.
+Wayback rate-limits hard. The script waits 2.5s after each page and 5s after each CDX query. A full backfill takes 20 minutes or more. Re-runs are append-only — already-collected months are skipped, so it's safe to re-run with a wider range. Missing months are tried newest first.
 
-**Failure modes the script reports rather than swallows:**
-- Zero captures in the release window (sparsely-archived months).
-- Captures present but no title match (rotating page hadn't rolled over yet).
-- Captures match but the regex doesn't extract — usually means ISM changed the press-release boilerplate; inspect the snapshot manually.
+All six Wayback importers share their code: [`scripts/lib/wayback.ts`](../scripts/lib/wayback.ts) talks to archive.org, `wayback-headline.ts`, `wayback-subindices.ts` and `wayback-industries.ts` beside it do the work, and everything that differs between Manufacturing and Services is in `wayback-sectors.ts`.
 
-When a month fails, fix it by hand: find a snapshot at https://web.archive.org/web/*/ismworld.org/...pmi/{month}/, transcribe the value, and add a row to `data/pmi-curated.csv` with the Wayback URL. Hand rows in `pmi-curated.csv` win over Wayback rows in the merge.
+**At the end of a run, missed months are listed under one of three causes:**
+- *Not fetched* — archive.org did not serve the page. Nothing is wrong with the parser; run it again later.
+- *Without a usable capture yet* — nothing archived in the release window, captures that still showed another month, or captures of ISM's own reCAPTCHA page (status 200, almost no text). Wait for a better capture.
+- *Fetched but not parsed* — the right report was read and the pattern did not match. ISM has probably changed the wording: open the capture and compare.
+
+When a month stays missing, fix it by hand: find a snapshot at https://web.archive.org/web/*/ismworld.org/...pmi/{month}/, transcribe the value, and add a row to `data/pmi-curated.csv` with the Wayback URL. Hand rows in `pmi-curated.csv` win over Wayback rows in the merge.
+
+### When archive.org refuses
+
+After a burst of requests, archive.org starts refusing an IP address with HTTP 429. How long that lasts is not documented, so assume further requests extend it. The importers wait as long as the response asks (or 60s, then 120s) and stop after the third refusal in a row, leaving what they already collected in place. The next run picks up where this one stopped.
+
+If you see "stopped early because archive.org refused", leave it alone for a day. Do not re-run straight away, and do not open captures by script to see what is wrong: both send more requests from the refused address. To work on a pattern, save one page from a browser and use it as a test fixture.
+
+The script exits non-zero if it was stopped before adding anything. If it did add a month it exits 0, so the subindex importer still runs: the headline and subindex files have to end on the same month.
 
 ## Refreshing the Wayback Services NMI archive (2014-09 → present)
 
@@ -40,7 +50,7 @@ npm run import-wayback-nmi                      # 2014-09 → ~2 months ago
 npm run import-wayback-nmi 2014-09 2014-12      # explicit range
 ```
 
-Output: `data/nmi-wayback.json`. Subsequent runs are append-only (existing rows are skipped). The script ignores rows whose `provenance` is still `"synthetic"` (the file ships as placeholders before the first real run), so the first scrape overwrites the placeholder data entirely.
+Output: `data/nmi-wayback.json`. Subsequent runs are append-only (existing rows are skipped).
 
 For the four headline subindices (Business Activity, New Orders, Employment, Supplier Deliveries):
 
@@ -49,11 +59,11 @@ npm run import-wayback-nmi-subindices         # all months in nmi-wayback.json
 npm run import-wayback-nmi-subindices 2024    # filter by year
 ```
 
-Output: `data/nmi-subindices-wayback.json`. The script reads `nmi-wayback.json` for the canonical list of (date, sourceUrl) pairs and re-fetches each Wayback snapshot to extract the four subindex paragraphs. Refuses to operate on synthetic input — run the headline scraper first.
+Output: `data/nmi-subindices-wayback.json`. The script reads `nmi-wayback.json` for the canonical list of (date, sourceUrl) pairs and re-fetches each Wayback snapshot to extract the four subindex paragraphs, so run the headline scraper first.
 
 The CDX phase-1 cache lives at `data/.wayback-nmi-cdx-cache.json` (24h TTL), parallel to the Manufacturing cache. Commit it alongside data changes — it saves future runs ~65 seconds of rate-limited CDX queries.
 
-**Failure modes to expect:** roughly the same as Manufacturing (sparse-archive months, unmatched titles, regex misses).
+Missed months are reported the same way as for Manufacturing.
 
 Subindex extraction lives in [`scripts/lib/subindex-match.ts`](../scripts/lib/subindex-match.ts), shared by both sectors and unit-tested against the real prose that has broken it. A page names each index several times and only one mention carries the month's value, so four patterns are tried most-specific first:
 
@@ -65,6 +75,20 @@ Subindex extraction lives in [`scripts/lib/subindex-match.ts`](../scripts/lib/su
 Order is the correctness mechanism, not a performance choice — the loose pattern matches something on nearly any page, so anything more precise has to get first refusal.
 
 A component that matches no tier drops the **whole month**, which used to leave a silent hole: the composite check walks subindex rows, so a month with no row was simply never visited. `reconcile-ism.ts` now asserts that every headline month has a subindex row and fails naming the month. If you hit a phrasing none of the four tiers handles, add a tier with a test case rather than hand-editing the JSON — there is no curated overlay for subindices, and a hand row would be re-stamped with `provenance: "wayback-archive"` on the next run.
+
+## Refreshing the industry lists behind /heatmap
+
+```
+npm run import-wayback-industries                                   # Manufacturing
+npm run import-wayback-nmi-industries                               # Services
+npm run import-wayback-industries -- --rebuild-from=2026-07-01      # re-extract stored months
+```
+
+These read the growth and contraction lists out of the same captures. Extraction lives in [`scripts/lib/industry-lists.ts`](../scripts/lib/industry-lists.ts), and `industry-lists.test.ts` beside it holds every wording ISM is known to have used.
+
+ISM rewords these sentences without notice, and a wording the parser misses does not raise an error: the contraction list just comes back empty. The heatmap scores an industry by its share of growing months, so an empty contraction list reads as a boom. Two checks guard against that. The importer does not store a month with no contracting industries unless the headline is 55 or higher, and `npm test` fails if one is ever committed. (Every genuine one so far has a headline of 55.3 or higher.)
+
+When the importer reports "no contracting industries found", open the capture, add the sentence to `industry-lists.test.ts`, and extend the pattern until it passes. The month was not stored, so the next run picks it up. To apply a parser fix to months that *were* stored, use `--rebuild-from`.
 
 ## Refreshing the historical PMI mirror (1948 → 2014)
 
@@ -130,14 +154,12 @@ Three checks per sector, all against real data. Two are automatic; only the thir
 
 Seed spot-checks at *acquisition-path boundaries*, not simply the latest month: a scraper regression corrupts values per URL era, so one anchor per era catches it. The eras are the legacy `ism.ws` rotating page, the `ism-report-on-business` scheme, and the renamed `ism-pmi-reports` scheme. Read the value out of the release prose rather than re-running the scraper's regex — the point is to test extraction independently, and extraction is where the failures have actually been.
 
-Do **not** reconcile against `data/fred/NAPM*.json`. Those are synthetic stubs; comparing real values to them fails by construction while looking like a passing check.
-
 ## Adding a policy event
 
 Every policy in `src/lib/content/_policies-data.ts` must satisfy `policyFrontmatterSchema`. Specifically:
 
 - `verifiedAt: "YYYY-MM-DD"` — the date you verified every claim in this entry against its primary source.
-- `sources: [...]` — at least 2 entries, at least one with `kind: "primary"`. A primary source is a government release, the policy text itself, the original academic paper, or an authoritative archive (Federal Reserve History, NBER, UCSB Presidency Project, etc.). Secondary sources are summaries or commentary.
+- `sources: [...]` — at least 2 entries, all `https`, at least one with `kind: "primary"` (the schema rejects an entry without one). A primary source is a government release, the policy text itself, the original academic paper, or an authoritative archive (Federal Reserve History, NBER, UCSB Presidency Project, etc.). Secondary sources are summaries or commentary.
 - `interpretations: [...]` — 2-3 readings from different `economicSchool` values. Use the economist's actual published view; if you're paraphrasing, the `summary` should still be defensible from their work.
 - `ismComments: [...]` — quoted from an ISM monthly Report on Business. If a `sourceUrl` is available (post-1995 reports), include it.
 
@@ -159,4 +181,4 @@ The committee announces new dates on <https://www.nber.org/research/data/us-busi
 
 ## Why this matters
 
-Synthetic dev data has a `provenance: "synthetic"` marker. Strict CI (`STRICT_DATA_CHECKS=1`) refuses to ship it. Hand-curated content without a primary source will fail schema validation at load time. The point is that every number a user sees can be traced back to a citation in one click.
+Every data file carries a `provenance` label, and `npm test` fails if one is not what it should be. No synthetic data ships. Hand-curated content without a primary source will fail schema validation at load time. The point is that every number a user sees can be traced back to a citation in one click.

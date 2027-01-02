@@ -2,14 +2,12 @@ import Link from "next/link";
 import { GlossaryTerm } from "@/components/ui/glossary-term";
 import { loadSectors, sectorProvenanceLabels } from "@/lib/data/sectors";
 import {
-  getAllSubindices,
   getCuratedNMI,
   getCuratedPMI,
   getFedFunds,
   getHistoricalPMI,
   getINDPRO,
   getIPMAN,
-  getPMI,
   getRecessions,
   getWaybackNMI,
   getWaybackNMISubindices,
@@ -41,13 +39,10 @@ function summarize(series: MonthlySeries) {
 export default function AboutTheDataPage() {
   const indpro = summarize(getINDPRO());
   const ipman = summarize(getIPMAN());
-  const pmi = summarize(getPMI());
   const curatedPmi = getCuratedPMI();
   const historicalPmi = getHistoricalPMI();
   const waybackPmi = getWaybackPMI();
   const fedFunds = summarize(getFedFunds());
-  const subs = getAllSubindices();
-  const subSummaries = Object.entries(subs).map(([k, s]) => ({ key: k, ...summarize(s) }));
   const waybackSubs = getWaybackSubindices();
   const waybackSubsAny = Object.values(waybackSubs)[0]!;
   const waybackNmi = getWaybackNMI();
@@ -64,36 +59,6 @@ export default function AboutTheDataPage() {
   const policies = loadPolicies();
 
   const handEstimateCells = sectors.cells.filter((c) => c.provenance === "hand-estimate").length;
-
-  // Distinguish two flavours of synthetic data the build can carry:
-  //
-  //   1. Vestigial NAPM stubs — the six ISM series FRED removed in June 2016
-  //      at ISM's request (NAPM composite + the five Mfg subindices). The app
-  //      doesn't read these; it uses the Wayback-scraped files. Kept inert.
-  //
-  //   2. Actionable placeholders — Services / NMI data files that ship as
-  //      placeholders until `npm run import-wayback-nmi` (and then
-  //      `import-wayback-nmi-subindices`) populates them from primary ISM
-  //      sources via the Internet Archive.
-  //
-  // INDPRO, IPMAN, FEDFUNDS will not appear in either list when FRED_API_KEY
-  // is set and `npm run refresh-data` has been run (their canonical state).
-  const vestigialSynth = [pmi, ...subSummaries].filter((s) => s.provenance === "synthetic");
-  const actionableSynth: { label: string; fix: string }[] = [];
-  if (waybackNmi.provenance === "synthetic") {
-    actionableSynth.push({
-      label: `data/nmi-wayback.json (${waybackNmi.observations.length} placeholder rows)`,
-      fix: "npm run import-wayback-nmi",
-    });
-  }
-  if (waybackNmiSubsAny.provenance === "synthetic") {
-    actionableSynth.push({
-      label: `data/nmi-subindices-wayback.json (${waybackNmiSubsAny.observations.length} placeholder rows)`,
-      fix: "npm run import-wayback-nmi-subindices",
-    });
-  }
-  // FRED-only series that *would* be fixable by `refresh-data` if synthetic.
-  const fixableFredSynth = [indpro, ipman, fedFunds].filter((s) => s.provenance === "synthetic");
 
   return (
     <div className="container max-w-3xl py-10 md:py-14">
@@ -114,65 +79,16 @@ export default function AboutTheDataPage() {
         </p>
       </div>
 
-      {(actionableSynth.length > 0 || fixableFredSynth.length > 0 || vestigialSynth.length > 0) && (
-        <div className="editorial-prose mt-6 space-y-3 rounded-md border border-accent-dark/40 bg-accent-dark/10 p-4 text-ink-700">
-          <p>
-            <strong className="font-sans">Synthetic-data status.</strong>
-          </p>
-          {actionableSynth.length > 0 && (
-            <div>
-              <p className="font-sans text-caption uppercase tracking-wider text-ink-500">
-                Replaceable — run the scraper
-              </p>
-              <ul className="mt-1 list-disc pl-5">
-                {actionableSynth.map((s) => (
-                  <li key={s.label}>
-                    {s.label} — fix: <code>{s.fix}</code>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {fixableFredSynth.length > 0 && (
-            <div>
-              <p className="font-sans text-caption uppercase tracking-wider text-ink-500">
-                Replaceable — pull from FRED
-              </p>
-              <p className="mt-1">
-                {fixableFredSynth.length} FRED-sourced series {fixableFredSynth.length === 1 ? "is" : "are"} synthetic. Set <code>FRED_API_KEY</code> and run{" "}
-                <code>npm run refresh-data</code> to populate them.
-              </p>
-            </div>
-          )}
-          {vestigialSynth.length > 0 && (
-            <div>
-              <p className="font-sans text-caption uppercase tracking-wider text-ink-500">
-                Vestigial — informational only
-              </p>
-              <p className="mt-1">
-                {vestigialSynth.length}{" "}legacy ISM FRED stubs ship as synthetic. These are the
-                NAPM composite plus its five subindices — exactly the IDs FRED removed in June
-                2016 at ISM&apos;s request. The app reads the Wayback-scraped files{" "}
-                (<code>data/pmi-wayback.json</code> + <code>data/pmi-subindices-wayback.json</code>)
-                instead, so these stubs are inert and not user-facing. No script can replace
-                them.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-
       <h2 className="mt-12 font-serif text-title-1 text-ink-700">Time series</h2>
       <p className="mt-2 text-body text-ink-500">
         The timeline spine is INDPRO (Industrial Production: Total Index) from FRED, shown as
         year-over-year % change. INDPRO covers the full 1948→present window and is freely
         redistributable. IPMAN (Manufacturing only) is also pulled from FRED for the period FRED
-        carries it (1972→present). The legacy PMI series remains in the repo as a synthetic
-        placeholder; FRED removed all 22 ISM series in June 2016 when ISM tightened redistribution
-        licensing.
+        carries it (1972→present). FRED has carried no PMI since June 2016, when it removed all 22
+        ISM series after ISM tightened redistribution licensing.
       </p>
       <p className="mt-3 text-body text-ink-500">
-        For real PMI values we maintain three files. The bulk historical series in
+        For PMI values we maintain three files instead. The bulk historical series in
         <code> data/pmi-historical.json</code> mirrors{" "}
         <a
           href="https://www.forecasts.org/data/data/NAPM.htm"
@@ -226,8 +142,8 @@ export default function AboutTheDataPage() {
         <GlossaryTerm slug="inventories">Inventories</GlossaryTerm>) are extracted from the same
         Wayback <GlossaryTerm slug="rob">ROB</GlossaryTerm> pages and stored together in{" "}
         <code>data/pmi-subindices-wayback.json</code> ({waybackSubsAny.observations.length}{" "}rows
-        each). The /decompose mode reads from this file directly rather than the synthetic FRED
-        placeholders. The /heatmap mode&apos;s 18 Pandemic-regime cells are derived from{" "}
+        each), which is what the /decompose mode reads. The /heatmap mode&apos;s 18 Pandemic-regime
+        cells are derived from{" "}
         <code>data/industry-monthly-wayback.json</code>, which records the per-month
         growth/contraction industry lists from the same pages
         ({industryMonthly.observations.length}{" "}months · 18 industries).
@@ -262,14 +178,6 @@ export default function AboutTheDataPage() {
         are still Wayback-only until the press-release scraper is extended to parse subindex
         tables.
       </p>
-      {waybackNmi.provenance === "synthetic" && (
-        <div className="editorial-prose mt-4 rounded-md border border-accent-dark/40 bg-accent-dark/10 p-4 text-ink-700">
-          <strong className="font-sans">Heads up:</strong> the Services data files currently ship
-          as synthetic placeholders. Run <code>npm run import-wayback-nmi</code> followed by{" "}
-          <code>npm run import-wayback-nmi-subindices</code> to populate them from primary ISM
-          sources via the Internet Archive.
-        </div>
-      )}
       <DataTable
         rows={[
           {
@@ -299,7 +207,6 @@ export default function AboutTheDataPage() {
         rows={[
           { label: "INDPRO (Industrial Production: Total)", ...indpro },
           { label: "IPMAN (Industrial Production: Manufacturing)", ...ipman },
-          { label: "PMI Composite (NAPM, FRED placeholder)", ...pmi },
           {
             label: "PMI Composite (forecasts.org mirror, 1948→2014)",
             provenance: historicalPmi.provenance,
@@ -321,7 +228,6 @@ export default function AboutTheDataPage() {
             latestObservation: curatedPmi.observations.at(-1)?.date ?? "—",
             n: curatedPmi.observations.length,
           },
-          ...subSummaries.map((s) => ({ label: `${s.title} (FRED placeholder)`, ...s })),
           ...Object.entries(waybackSubs).map(([, series]) => ({
             label: `${series.title}`,
             provenance: series.provenance,

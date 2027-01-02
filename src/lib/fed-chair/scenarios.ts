@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { monthStartSchema } from "@/lib/data/primitives";
 
 export const rateActionSchema = z.enum([
   "cut-50",
@@ -35,15 +36,21 @@ export const fedChairInterpretationSchema = z.object({
 });
 export type FedChairInterpretation = z.infer<typeof fedChairInterpretationSchema>;
 
+/**
+ * Checked by scenarios.test.ts, not at load. The scenarios are a literal in
+ * this file, so nothing can change one without that test running on it, and
+ * the runner imports this module in the browser, where parsing them again
+ * would only add work.
+ */
 export const scenarioSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   title: z.string(),
-  decisionDate: z.string().regex(/^\d{4}-\d{2}-01$/),
+  decisionDate: monthStartSchema,
   era: z.string(),
   protagonist: z.string(),
   hookQuestion: z.string(),
   /** Cutoff applied to all charts in this scenario. */
-  dataCutoff: z.string().regex(/^\d{4}-\d{2}-01$/),
+  dataCutoff: monthStartSchema,
   dossier: z.array(z.string()).min(1).max(5),
   metrics: z.array(z.object({ label: z.string(), value: z.string(), hint: z.string().optional() })),
   /** Subset of choices visible for this scenario. */
