@@ -1,15 +1,42 @@
 import type { Metadata } from "next";
+import { Inter, JetBrains_Mono, Source_Serif_4 } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
-// Fonts are loaded directly from Google Fonts (matching the Bellwether.html
-// prototype's `<link>`) so we get the exact same variable-axis files —
-// Source Serif 4 ital+opsz+wght, Inter wght, JetBrains Mono wght.
-const FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap";
+// next/font downloads these at build time and serves them from this site, so
+// a visitor's browser makes no request to Google and no stylesheet blocks the
+// first paint. They were a <link> to fonts.googleapis.com. Same families and
+// axes as before: Source Serif 4 roman + italic with the optical-size axis,
+// Inter, JetBrains Mono, all variable-weight. Each sets the CSS variable that
+// globals.css builds the font stacks from.
+//
+// adjustFontFallback is off on purpose. It puts a size-adjusted Arial or Times
+// ("Inter Fallback" and so on) second in each stack, and the arrows used all
+// over the site (→) are not in these fonts' Latin files, so they would be
+// drawn from that face instead of the system UI fonts they come from today.
+const sourceSerif = Source_Serif_4({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+  display: "swap",
+  adjustFontFallback: false,
+  variable: "--font-source-serif",
+});
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  adjustFontFallback: false,
+  variable: "--font-inter",
+});
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  adjustFontFallback: false,
+  variable: "--font-jetbrains-mono",
+});
 
 export const metadata: Metadata = {
   title: "Bellwether — atlas of the ISM PMI",
@@ -36,12 +63,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href={FONTS_HREF} />
-      </head>
+    <html
+      lang="en"
+      className={`${sourceSerif.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
       <body className="min-h-screen bg-paper text-ink-700">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
           <SiteHeader />

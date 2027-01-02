@@ -12,6 +12,7 @@ import { useFedChairStore } from "@/lib/fed-chair/store";
 import {
   rateActionArrows,
   rateActionLabels,
+  revealEnd,
   scenarios,
   type RateAction,
   type Scenario,
@@ -20,18 +21,9 @@ import type { MonthlyObservation, RecessionPeriod } from "@/lib/data/schemas";
 import { cn, formatMonth } from "@/lib/utils";
 import { CheckCircle2, Circle } from "lucide-react";
 
-/** How far past the decision the chart runs once the decision is locked in. */
-const REVEAL_MONTHS = 36;
-
-/** "1979-08-01" + 36 → "1982-08-01". */
-function addMonths(iso: string, months: number): string {
-  const [y, m] = iso.split("-").map(Number);
-  const total = y! * 12 + (m! - 1) + months;
-  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}-01`;
-}
-
 export interface ScenarioRunnerProps {
   scenario: Scenario;
+  /** PMI up to the end of the reveal window; the page trims the rest. */
   pmiObservations: readonly MonthlyObservation[];
   recessions: readonly RecessionPeriod[];
 }
@@ -56,11 +48,11 @@ export function ScenarioRunner({ scenario, pmiObservations, recessions }: Scenar
   // it, the chart runs on so the reader can see what followed: it used to stay
   // cut off, although the page says later data is hidden "until you decide".
   const lastObserved = pmiObservations[pmiObservations.length - 1]?.date ?? scenario.dataCutoff;
-  const revealEnd = addMonths(scenario.decisionDate, REVEAL_MONTHS);
+  const revealLimit = revealEnd(scenario);
   const chartEnd = !revealed
     ? scenario.dataCutoff
-    : revealEnd < lastObserved
-      ? revealEnd
+    : revealLimit < lastObserved
+      ? revealLimit
       : lastObserved;
   const maxDate = React.useMemo(() => new Date(chartEnd), [chartEnd]);
 

@@ -12,7 +12,7 @@ body:
     attributes:
       label: What happened?
       description: A clear description of the bug and what you expected instead.
-      placeholder: When I open /decompose with ?report=services, the backtest line doesn't render...
+      placeholder: When I open /decompose/services, the backtest line doesn't render...
     validations:
       required: true
   - type: textarea
@@ -29,7 +29,7 @@ body:
     id: url
     attributes:
       label: Affected page / URL
-      placeholder: /heatmap?report=services
+      placeholder: /heatmap/services
   - type: dropdown
     id: where
     attributes:

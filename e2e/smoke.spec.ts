@@ -12,10 +12,10 @@ const PAGES = [
   "/about-the-data",
   "/background",
   "/decompose",
-  "/decompose?report=services",
+  "/decompose/services",
   "/fed-chair",
   "/heatmap",
-  "/heatmap?report=services",
+  "/heatmap/services",
   "/pmi-explained",
 ];
 

@@ -8,7 +8,7 @@ test("Services heatmap shows unresearched cells as n/a, not a measured +0", asyn
   page,
   baseURL,
 }) => {
-  const { problems } = await visit(page, baseURL, "/heatmap?report=services");
+  const { problems } = await visit(page, baseURL, "/heatmap/services");
   const cells = page.locator("table button");
   await expect(cells).toHaveCount(90);
   await expect(cells.filter({ hasText: /^\+0$/ })).toHaveCount(0);
@@ -102,4 +102,90 @@ test("audience tabs move with the arrow keys", async ({ page }) => {
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByRole("tab", { name: "Economist" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("the home timeline is in the page before any script runs", async ({ browser, baseURL }) => {
+  // The chart and the index used to be rendered only in the browser: visitors
+  // got a grey box, then a layout shift when the real content arrived.
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(page.locator('svg[aria-label^="INDPRO"]')).toBeVisible();
+  expect(await page.locator('svg a[href^="?policy="]').count()).toBeGreaterThan(0);
+  await expect(page.getByText("Numbered index")).toBeVisible();
+  await context.close();
+});
+
+test("a policy card follows the URL without refetching the page", async ({ page, baseURL }) => {
+  const { problems } = await visit(page, baseURL, "/");
+  const refetches: string[] = [];
+  page.on("request", (req) => {
+    const url = new URL(req.url());
+    if (url.pathname === "/" && url.searchParams.has("_rsc")) refetches.push(url.search);
+  });
+
+  const marker = page.locator('svg a[href^="?policy="]').first();
+  const id = (await marker.getAttribute("href"))!.replace("?policy=", "");
+  // The link's box runs from the numbered circle down to the line; the rect
+  // is its hit target.
+  await marker.locator("rect").click();
+  const card = page.getByRole("dialog");
+  await expect(card).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`\\?policy=${id}$`));
+  // Opening a card used to re-request the whole page payload.
+  expect(refetches).toEqual([]);
+
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+  expect(new URL(page.url()).search).toBe("");
+
+  // The same URL, loaded cold, opens the same card.
+  await page.goto(`/?policy=${id}`, { waitUntil: "networkidle" });
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+for (const section of ["heatmap", "decompose"]) {
+  test(`old /${section}?report=services links reach the Services page`, async ({ page, request }) => {
+    const res = await request.get(`/${section}?report=services`, { maxRedirects: 0 });
+    expect(res.status()).toBe(308);
+    expect(res.headers()["location"]).toContain(`/${section}/services`);
+
+    await page.goto(`/${section}?report=services`);
+    expect(new URL(page.url()).pathname).toBe(`/${section}/services`);
+    await expect(page.locator('a[aria-current="page"]', { hasText: "Services" })).toBeVisible();
+  });
+}
+
+test("Decompose keeps each report's weights apart", async ({ page }) => {
+  await page.goto("/decompose", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "New Orders only" }).click();
+  const sliders = page.getByRole("slider");
+  await expect(sliders.first()).toHaveAttribute("aria-valuenow", "100");
+
+  // Services starts from its own defaults, not Manufacturing's custom blend.
+  await page.getByRole("link", { name: /^Services/ }).click();
+  await expect(page).toHaveURL(/\/decompose\/services$/);
+  await expect(sliders).toHaveCount(4);
+  for (let i = 0; i < 4; i += 1) {
+    await expect(sliders.nth(i)).toHaveAttribute("aria-valuenow", "25");
+  }
+
+  // And the Manufacturing blend is still there on the way back.
+  await page.getByRole("link", { name: /^Manufacturing/ }).click();
+  await expect(page).toHaveURL(/\/decompose$/);
+  await expect(sliders.first()).toHaveAttribute("aria-valuenow", "100");
+});
+
+test("fonts are served by the site itself", async ({ page }) => {
+  const toGoogle: string[] = [];
+  const fontOrigins = new Set<string>();
+  page.on("request", (req) => {
+    const url = new URL(req.url());
+    if (/(^|\.)(googleapis|gstatic)\.com$/.test(url.hostname)) toGoogle.push(req.url());
+    if (req.resourceType() === "font") fontOrigins.add(url.origin);
+  });
+  await page.goto("/", { waitUntil: "networkidle" });
+  expect(toGoogle).toEqual([]);
+  expect([...fontOrigins]).toEqual([new URL(page.url()).origin]);
 });

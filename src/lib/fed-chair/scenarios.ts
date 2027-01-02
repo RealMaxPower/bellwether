@@ -298,6 +298,24 @@ export const scenarios: readonly Scenario[] = [
   },
 ];
 
+/** How far past the decision the chart runs once the decision is locked in. */
+export const REVEAL_MONTHS = 36;
+
+/** "1979-08-01" + 36 → "1982-08-01". */
+export function addMonths(iso: string, months: number): string {
+  const [y, m] = iso.split("-").map(Number);
+  const total = y! * 12 + (m! - 1) + months;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}-01`;
+}
+
+/**
+ * The last month a scenario's chart can ever show. The page sends the browser
+ * nothing later than this, so the rest of the series is not shipped at all.
+ */
+export function revealEnd(scenario: Scenario): string {
+  return addMonths(scenario.decisionDate, REVEAL_MONTHS);
+}
+
 export function findScenario(id: string): Scenario | undefined {
   return scenarios.find((s) => s.id === id);
 }

@@ -21,17 +21,35 @@ export interface TimelineContextValue {
   /** d3 linear scale mapping PMI value → y pixel. */
   yScale: ScaleLinear<number, number>;
   dims: TimelineDimensions;
-  /** First-of-month ISO of the currently selected month, or null. */
+}
+
+export interface TimelineHoverValue {
+  /** First-of-month ISO of the currently hovered month, or null. */
   hoveredDate: string | null;
   setHoveredDate: (iso: string | null) => void;
 }
 
+// Two contexts, because they change at different rates. The scales change only
+// when the data or the size does; the hovered month changes on every pointer
+// move. When they shared one context, each month the pointer crossed
+// re-rendered every layer of the chart and rebuilt its ~940-point paths.
 export const TimelineContext = React.createContext<TimelineContextValue | null>(null);
+const TimelineHoverContext = React.createContext<TimelineHoverValue | null>(null);
 
+/** Scales and dimensions. Stable while the pointer moves. */
 export function useTimeline(): TimelineContextValue {
   const ctx = React.useContext(TimelineContext);
   if (!ctx) {
     throw new Error("useTimeline must be used inside a <TimelineProvider />");
+  }
+  return ctx;
+}
+
+/** The hovered month. Only the crosshair and the tooltip should read this. */
+export function useTimelineHover(): TimelineHoverValue {
+  const ctx = React.useContext(TimelineHoverContext);
+  if (!ctx) {
+    throw new Error("useTimelineHover must be used inside a <TimelineProvider />");
   }
   return ctx;
 }
@@ -46,11 +64,15 @@ export interface TimelineProviderProps {
   dims: TimelineDimensions;
 }
 
+// Hoisted: a default written inline in the parameter list is a new array on
+// every render, which rebuilt the y scale, and so the context value, each time.
+const DEFAULT_Y_DOMAIN: [number, number] = [28, 72];
+
 export function TimelineProvider({
   children,
   domainStart,
   domainEnd,
-  yDomain = [28, 72],
+  yDomain = DEFAULT_Y_DOMAIN,
   dims,
 }: TimelineProviderProps) {
   const [hoveredDate, setHoveredDate] = React.useState<string | null>(null);
@@ -72,9 +94,17 @@ export function TimelineProvider({
   );
 
   const value = React.useMemo<TimelineContextValue>(
-    () => ({ xScale, yScale, dims, hoveredDate, setHoveredDate }),
-    [xScale, yScale, dims, hoveredDate],
+    () => ({ xScale, yScale, dims }),
+    [xScale, yScale, dims],
+  );
+  const hover = React.useMemo<TimelineHoverValue>(
+    () => ({ hoveredDate, setHoveredDate }),
+    [hoveredDate],
   );
 
-  return <TimelineContext.Provider value={value}>{children}</TimelineContext.Provider>;
+  return (
+    <TimelineContext.Provider value={value}>
+      <TimelineHoverContext.Provider value={hover}>{children}</TimelineHoverContext.Provider>
+    </TimelineContext.Provider>
+  );
 }

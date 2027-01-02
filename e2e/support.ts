@@ -17,8 +17,15 @@ export async function visit(page: Page, baseURL: string | undefined, path: strin
   });
   page.on("pageerror", (err) => problems.push(`uncaught exception: ${err.message}`));
   page.on("requestfailed", (req) => {
+    const reason = req.failure()?.errorText;
+    // ERR_ABORTED is the browser cancelling its own request: a link prefetch or
+    // an image still in flight when the test navigates on. Over a real network
+    // that happens routinely, and it failed the Fed Chair test against
+    // production about one run in three. A resource the page could not get
+    // shows up as an HTTP status or a different network error.
+    if (reason === "net::ERR_ABORTED") return;
     if (req.url().startsWith(origin) && !isVercelInternal(req.url())) {
-      problems.push(`request failed: ${req.url()} (${req.failure()?.errorText})`);
+      problems.push(`request failed: ${req.url()} (${reason})`);
     }
   });
   page.on("response", (res) => {
