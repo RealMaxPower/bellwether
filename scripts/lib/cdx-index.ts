@@ -27,6 +27,34 @@ export interface CdxRow {
  */
 export type MonthQueryResult = { rows: CdxRow[]; complete: boolean } | null;
 
+/**
+ * Inclusive upper bound (`to=YYYYMMDD`) for a CDX query against a URL that is
+ * still being archived: the last day of the current UTC year.
+ *
+ * Both headline importers used the literal "20261231" here. From 1 January
+ * 2027 every new capture fell outside that window, so the index stopped
+ * growing and each new month failed as "no candidates in window" — which reads
+ * as Wayback running late, not as a bug. A bound taken from the clock cannot
+ * expire. (The legacy ism.ws window is a fixed range on purpose: that URL
+ * stopped being served in 2018.)
+ */
+export function cdxWindowEnd(now: Date = new Date()): string {
+  return `${now.getUTCFullYear()}1231`;
+}
+
+/**
+ * The newest month the headline importers attempt when no range is given, as
+ * "YYYY-MM": two months before `now`.
+ *
+ * The inline arithmetic this replaces returned December for a January run —
+ * one month back, not two — because it handled the year wrap for January and
+ * February with the same branch.
+ */
+export function defaultEndMonth(now: Date = new Date()): string {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
 /** Union two candidate lists, de-duplicated on the identity Wayback uses. */
 export function mergeRows(a: CdxRow[], b: CdxRow[]): CdxRow[] {
   const seen = new Map<string, CdxRow>();
