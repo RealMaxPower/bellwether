@@ -24,9 +24,9 @@ It's for the economically curious non-economist — anyone who sees "ISM Manufac
 | Mode | Route | What it does |
 |--|--|--|
 | **Timeline** | `/` | INDPRO Y/Y % spine 1949→present, with hand-curated ISM PMI markers, a separate Services PMI figure (1997→), and a policy lane of major US economic decisions. |
-| **Decompose** | `/decompose` · `?report=services` | Reweight the headline subindices and backtest your blend against NBER recessions — Manufacturing (5 subindices) and Services (4). |
+| **Decompose** | `/decompose` · `/decompose/services` | Reweight the headline subindices and backtest your blend against NBER recessions — Manufacturing (5 subindices) and Services (4). |
 | **Fed Chair** | `/fed-chair` | Era-locked decision game with after-action review. Manufacturing PMI only; scenarios pre-date the Services PMI's 1997 launch. |
-| **Heatmap** | `/heatmap` · `?report=services` | 18 industries × 5 policy regimes, for both Manufacturing and Services. |
+| **Heatmap** | `/heatmap` · `/heatmap/services` | 18 industries × 5 policy regimes, for both Manufacturing and Services. |
 | **PMI Explained** | `/pmi-explained` | How to read the ISM Reports on Business, with live Manufacturing and Services prints. |
 | **About the data** | `/about-the-data` | Per-cell provenance ledger — every value traced to its source. |
 | **Background** | `/background` | Illustrated timeline of the institutions and the seventeen Fed chairs. |
@@ -72,10 +72,10 @@ No database, no auth.
 src/
   app/                            # Next.js App Router
     page.tsx                      # Timeline (default mode)
-    decompose/page.tsx            # ?report=services for Services
+    decompose/page.tsx            # Manufacturing; services/page.tsx for Services
     fed-chair/page.tsx            # scenario index
     fed-chair/[id]/page.tsx       # per-scenario runner
-    heatmap/page.tsx              # ?report=services for Services
+    heatmap/page.tsx              # Manufacturing; services/page.tsx for Services
     pmi-explained/page.tsx
     about/page.tsx
     about-the-data/page.tsx

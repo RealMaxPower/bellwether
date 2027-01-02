@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { PMITimeline } from "./pmi-timeline";
 import { PolicyLane, PolicyLaneLegend } from "./policy-lane";
 import { PolicyCard } from "./policy-card";
@@ -36,8 +36,48 @@ export interface TimelineModeProps {
 }
 
 /**
+ * Point the URL at a policy card, or at none. The URL is the only record of
+ * which card is open: `SelectedPolicyCard` renders from it.
+ *
+ * `history.replaceState`, not `router.replace`: Next keeps `useSearchParams`
+ * in step with it, and it does not re-request the page. `router.replace`
+ * fetched the page's whole payload again on every marker click.
+ */
+function showPolicy(id: string | null) {
+  const params = new URLSearchParams(window.location.search);
+  if (id) params.set("policy", id);
+  else params.delete("policy");
+  const qs = params.toString();
+  window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
+}
+
+/**
+ * The open card, read from `?policy=<id>`.
+ *
+ * `useSearchParams` makes everything up to the nearest Suspense boundary
+ * client-rendered. It used to be called in `TimelineMode` itself, which left
+ * the chart and the policy index out of the prerendered page: visitors got a
+ * grey placeholder, then a layout shift. It lives here, inside its own
+ * boundary, so that only the drawer (closed on first paint anyway) waits for
+ * the browser.
+ */
+function SelectedPolicyCard({ policies }: { policies: readonly PolicyFrontmatter[] }) {
+  const id = useSearchParams().get("policy");
+  const selected = id ? policies.find((p) => p.id === id) ?? null : null;
+  return (
+    <PolicyCard
+      policy={selected}
+      open={selected !== null}
+      onOpenChange={(next) => {
+        if (!next) showPolicy(null);
+      }}
+    />
+  );
+}
+
+/**
  * Interactive timeline + policy markers + interpretation drawer + numbered
- * event index. Reads `?policy=<id>` to deep-link an open card.
+ * event index. `?policy=<id>` deep-links an open card.
  */
 export function TimelineMode({
   pmiObservations,
@@ -54,35 +94,6 @@ export function TimelineMode({
   pmiMarkers,
   nmiObservations,
 }: TimelineModeProps) {
-  const router = useRouter();
-  const search = useSearchParams();
-  const policyParam = search?.get("policy");
-
-  const [selectedId, setSelectedId] = React.useState<string | null>(policyParam ?? null);
-
-  React.useEffect(() => {
-    setSelectedId(policyParam ?? null);
-  }, [policyParam]);
-
-  const selected = selectedId ? policies.find((p) => p.id === selectedId) ?? null : null;
-
-  const handleSelect = (id: string) => {
-    setSelectedId(id);
-    const params = new URLSearchParams(search?.toString() ?? "");
-    params.set("policy", id);
-    router.replace(`?${params.toString()}`, { scroll: false });
-  };
-
-  const handleOpenChange = (next: boolean) => {
-    if (!next) {
-      setSelectedId(null);
-      const params = new URLSearchParams(search?.toString() ?? "");
-      params.delete("policy");
-      const qs = params.toString();
-      router.replace(qs ? `?${qs}` : "?", { scroll: false });
-    }
-  };
-
   return (
     <>
       <figure className="border border-ink-700 bg-paper">
@@ -153,7 +164,7 @@ export function TimelineMode({
             <PolicyLane
               policies={policies}
               observations={pmiObservations}
-              onSelect={handleSelect}
+              onSelect={showPolicy}
             />
           </PMITimeline>
         </div>
@@ -166,9 +177,11 @@ export function TimelineMode({
         </footer>
       </figure>
 
-      <NumberedIndex policies={policies} onSelect={handleSelect} />
+      <NumberedIndex policies={policies} onSelect={showPolicy} />
 
-      <PolicyCard policy={selected} open={selected !== null} onOpenChange={handleOpenChange} />
+      <React.Suspense fallback={null}>
+        <SelectedPolicyCard policies={policies} />
+      </React.Suspense>
     </>
   );
 }

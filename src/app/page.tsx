@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { TimelineMode } from "@/components/timeline/timeline-mode";
 import { PMITimeline } from "@/components/timeline/pmi-timeline";
 import { PageHero } from "@/components/layout/page-hero";
@@ -12,6 +11,7 @@ import {
   getMergedPMI,
   getRecessions,
 } from "@/lib/data/series";
+import { toChartPoints, type ChartPoint } from "@/lib/data/chart-points";
 import { loadPolicies } from "@/lib/content/load-policies";
 import { getEntryById } from "@/lib/background/lookup";
 
@@ -89,33 +89,34 @@ export default function HomePage() {
       </section>
 
       <div className="mx-auto max-w-[1280px] px-8 py-7">
-        <Suspense fallback={<div className="h-[480px] animate-pulse bg-ink-100/60" />}>
-          <TimelineMode
-            pmiObservations={indpro.observations}
-            recessions={recessions.periods}
-            policies={policies}
-            title={
-              <>
-                Industrial production Y/Y % with ISM PMI markers,{" "}
-                <span className="font-normal italic text-ink-400">
-                  {seriesStart}{" "}to present
-                </span>
-              </>
-            }
-            seriesLabel="INDPRO Y/Y %"
-            yTicks={[-30, -15, 0, 15]}
-            yDomain={[-32, 32]}
-            threshold={0}
-            thresholdLabel="Expansion / contraction"
-            valueSuffix="%"
-            valueDecimals={1}
-            pmiMarkers={curatedPmi.observations}
-          />
-        </Suspense>
+        {/* The charts are client components, so what they are given is
+            serialized into the page: month and value only, at the one decimal
+            the tooltip shows. */}
+        <TimelineMode
+          pmiObservations={toChartPoints(indpro.observations, 1)}
+          recessions={recessions.periods}
+          policies={policies}
+          title={
+            <>
+              Industrial production Y/Y % with ISM PMI markers,{" "}
+              <span className="font-normal italic text-ink-400">
+                {seriesStart}{" "}to present
+              </span>
+            </>
+          }
+          seriesLabel="INDPRO Y/Y %"
+          yTicks={[-30, -15, 0, 15]}
+          yDomain={[-32, 32]}
+          threshold={0}
+          thresholdLabel="Expansion / contraction"
+          valueSuffix="%"
+          valueDecimals={1}
+          pmiMarkers={curatedPmi.observations}
+        />
 
         {mergedNmi.observations.length > 0 && (
           <ServicesTimelineFigure
-            observations={mergedNmi.observations}
+            observations={toChartPoints(mergedNmi.observations)}
             recessions={recessions.periods}
           />
         )}
@@ -152,7 +153,7 @@ function ServicesTimelineFigure({
   observations,
   recessions,
 }: {
-  observations: ReturnType<typeof getMergedNMI>["observations"];
+  observations: readonly ChartPoint[];
   recessions: ReturnType<typeof getRecessions>["periods"];
 }) {
   return (

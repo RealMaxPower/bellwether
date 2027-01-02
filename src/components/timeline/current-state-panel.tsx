@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { line, curveMonotoneX } from "d3-shape";
 import { scaleLinear, scaleTime } from "d3-scale";
 import { extent } from "d3-array";
+import { polylinePath } from "./series-path";
 import {
   provenanceLabels,
   type CuratedSeries,
@@ -286,10 +286,12 @@ function Sparkline({ observations }: { observations: CuratedSeries["observations
   }
   if (current.length) segments.push(current);
 
-  const lineGen = line<{ date: Date; value: number }>()
-    .x((d) => xs(d.date))
-    .y((d) => ys(d.value))
-    .curve(curveMonotoneX);
+  // Straight segments with round joins. At this width there are nearly three
+  // months to a pixel, and the smoothed curve this used to be is the same
+  // picture at three times the length (compared at 1x, 2x and 3x). The path
+  // is paid for twice: in the HTML and in the page payload.
+  const pathFor = (seg: { date: Date; value: number }[]) =>
+    polylinePath(seg.map((d) => [xs(d.date), ys(d.value)]));
 
   const yearTicks = [1950, 1970, 1990, 2010];
   const sparseCutoff = new Date("2014-09-01");
@@ -314,7 +316,7 @@ function Sparkline({ observations }: { observations: CuratedSeries["observations
         x={W - M.r}
         y={thresholdY - 3}
         textAnchor="end"
-        className="fill-ink-300 font-sans text-[9px] uppercase tracking-widest"
+        className="fill-ink-400 font-sans text-[9px] uppercase tracking-widest"
       >
         50
       </text>
@@ -326,7 +328,7 @@ function Sparkline({ observations }: { observations: CuratedSeries["observations
             x={tickX}
             y={H - 3}
             textAnchor="middle"
-            className="fill-ink-300 font-sans text-[9px]"
+            className="fill-ink-400 font-sans text-[9px]"
           >
             {y}
           </text>
@@ -335,9 +337,10 @@ function Sparkline({ observations }: { observations: CuratedSeries["observations
       {segments.map((seg, i) => (
         <path
           key={i}
-          d={lineGen(seg) ?? ""}
+          d={pathFor(seg)}
           className="fill-none stroke-ink-700"
           strokeWidth={1}
+          strokeLinejoin="round"
         />
       ))}
       {data

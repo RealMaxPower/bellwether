@@ -1,8 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { line, area, curveMonotoneX } from "d3-shape";
-import { TimelineProvider, useTimeline, type TimelineDimensions } from "./timeline-context";
+import { bisector } from "d3-array";
+import { line, curveMonotoneX } from "d3-shape";
+import type { ScaleTime } from "d3-scale";
+import {
+  TimelineProvider,
+  useTimeline,
+  useTimelineHover,
+  type TimelineDimensions,
+} from "./timeline-context";
+import { closeToBaseline, polylinePath, roundPathNumbers } from "./series-path";
 import type { MonthlyObservation, RecessionPeriod } from "@/lib/data/schemas";
 import { cn } from "@/lib/utils";
 
@@ -126,6 +134,10 @@ export function PMITimeline({
     return all.filter((d) => d.date <= maxDate);
   }, [nmiObservations, maxDate]);
 
+  // The crosshair and the tooltip look the hovered month up here instead of
+  // scanning the series on every pointer move.
+  const byIso = React.useMemo(() => new Map(data.map((d) => [d.iso, d])), [data]);
+
   const domainStart = data[0]?.date ?? new Date("1948-01-01");
   const domainEnd = data[data.length - 1]?.date ?? new Date();
   const resolvedDims = dims ?? DEFAULT_DIMS;
@@ -164,10 +176,10 @@ export function PMITimeline({
             <PMIMarkers markers={pmiMarkers} scale={pmiMarkerScale} />
           )}
           <Axes yTicks={yTicks} valueDecimals={valueDecimals} />
-          <HoverLayer data={data} onHoverDate={onHoverDate} />
+          <HoverLayer data={data} byIso={byIso} onHoverDate={onHoverDate} />
           {children}
         </svg>
-        <Tooltip data={data} valueSuffix={valueSuffix} valueDecimals={valueDecimals} />
+        <Tooltip byIso={byIso} valueSuffix={valueSuffix} valueDecimals={valueDecimals} />
       </div>
     </TimelineProvider>
   );
@@ -284,6 +296,7 @@ interface DataPoint {
   iso: string;
 }
 
+/** Split a series into runs wherever consecutive points are more than `gapMonths` apart. */
 function splitAtGaps(data: DataPoint[], gapMonths: number | undefined): DataPoint[][] {
   if (gapMonths === undefined || data.length === 0) return [data];
   const result: DataPoint[][] = [];
@@ -292,9 +305,10 @@ function splitAtGaps(data: DataPoint[], gapMonths: number | undefined): DataPoin
     const point = data[i]!;
     const prev = data[i - 1];
     if (prev) {
+      // UTC: the dates are UTC midnights, and this now runs on the server too.
       const gap =
-        (point.date.getFullYear() - prev.date.getFullYear()) * 12 +
-        (point.date.getMonth() - prev.date.getMonth());
+        (point.date.getUTCFullYear() - prev.date.getUTCFullYear()) * 12 +
+        (point.date.getUTCMonth() - prev.date.getUTCMonth());
       if (gap > gapMonths) {
         if (current.length) result.push(current);
         current = [];
@@ -304,6 +318,36 @@ function splitAtGaps(data: DataPoint[], gapMonths: number | undefined): DataPoin
   }
   if (current.length) result.push(current);
   return result;
+}
+
+// These paths are in the server-rendered page, so their length is HTML every
+// visitor downloads. Written the obvious way (a smoothed line plus two smoothed
+// areas, three decimals a coordinate) the home chart alone was 185 KB.
+
+/** The smoothed line through one run of points. This is the stroke readers see. */
+function smoothPath(
+  seg: DataPoint[],
+  x: (d: DataPoint) => number,
+  y: (d: DataPoint) => number,
+): string {
+  return roundPathNumbers(line<DataPoint>().x(x).y(y).curve(curveMonotoneX)(seg) ?? "");
+}
+
+/**
+ * Below this spacing (in viewBox units) the fills under the line are outlined
+ * with straight segments instead of the curve. A monthly series since 1948
+ * puts its points about one unit apart; there the curve strays from the
+ * straight segment by a small fraction of the stroke drawn on top of it, and
+ * costs three times the path data. Sparser series keep the curve, or the fill
+ * would show beside the line.
+ */
+const CURVED_FILL_MIN_SPACING = 3;
+
+function isDense(data: DataPoint[], xScale: ScaleTime<number, number>): boolean {
+  const first = data[0];
+  const last = data[data.length - 1];
+  if (!first || !last || data.length < 2) return false;
+  return (xScale(last.date) - xScale(first.date)) / (data.length - 1) < CURVED_FILL_MIN_SPACING;
 }
 
 function SeriesArea({
@@ -316,38 +360,32 @@ function SeriesArea({
   breakAtGapMonths?: number;
 }) {
   const { xScale, yScale } = useTimeline();
-  const baseline = yScale(threshold);
-  const segments = React.useMemo(
-    () => splitAtGaps(data, breakAtGapMonths),
-    [data, breakAtGapMonths],
-  );
-
-  const aboveGen = React.useMemo(
-    () =>
-      area<DataPoint>()
-        .x((d) => xScale(d.date))
-        .y0(baseline)
-        .y1((d) => yScale(Math.max(d.value, threshold)))
-        .curve(curveMonotoneX),
-    [xScale, yScale, baseline, threshold],
-  );
-
-  const belowGen = React.useMemo(
-    () =>
-      area<DataPoint>()
-        .x((d) => xScale(d.date))
-        .y0(baseline)
-        .y1((d) => yScale(Math.min(d.value, threshold)))
-        .curve(curveMonotoneX),
-    [xScale, yScale, baseline, threshold],
-  );
+  // The path strings themselves are memoized, not just the generators: they
+  // are the expensive part, and they depend only on the data and the scales.
+  const paths = React.useMemo(() => {
+    const baseline = yScale(threshold);
+    const dense = isDense(data, xScale);
+    const x = (d: DataPoint) => xScale(d.date);
+    return splitAtGaps(data, breakAtGapMonths).map((seg) => {
+      const x0 = x(seg[0]!);
+      const x1 = x(seg[seg.length - 1]!);
+      const outline = (y: (d: DataPoint) => number) => {
+        const top = dense ? polylinePath(seg.map((d) => [x(d), y(d)])) : smoothPath(seg, x, y);
+        return closeToBaseline(top, x0, x1, baseline);
+      };
+      return {
+        above: outline((d) => yScale(Math.max(d.value, threshold))),
+        below: outline((d) => yScale(Math.min(d.value, threshold))),
+      };
+    });
+  }, [data, breakAtGapMonths, xScale, yScale, threshold]);
 
   return (
     <g>
-      {segments.map((seg, i) => (
+      {paths.map((p, i) => (
         <React.Fragment key={i}>
-          <path d={aboveGen(seg) ?? ""} className="fill-ink-200/25" />
-          <path d={belowGen(seg) ?? ""} className="fill-oxblood/10" />
+          <path d={p.above} className="fill-ink-200/25" />
+          <path d={p.below} className="fill-oxblood/10" />
         </React.Fragment>
       ))}
     </g>
@@ -362,27 +400,21 @@ function SeriesLine({
   breakAtGapMonths?: number;
 }) {
   const { xScale, yScale } = useTimeline();
-  const segments = React.useMemo(
-    () => splitAtGaps(data, breakAtGapMonths),
-    [data, breakAtGapMonths],
-  );
-  const lineGen = React.useMemo(
+  const paths = React.useMemo(
     () =>
-      line<DataPoint>()
-        .x((d) => xScale(d.date))
-        .y((d) => yScale(d.value))
-        .curve(curveMonotoneX),
-    [xScale, yScale],
+      splitAtGaps(data, breakAtGapMonths).map((seg) =>
+        smoothPath(
+          seg,
+          (d) => xScale(d.date),
+          (d) => yScale(d.value),
+        ),
+      ),
+    [data, breakAtGapMonths, xScale, yScale],
   );
   return (
     <g>
-      {segments.map((seg, i) => (
-        <path
-          key={i}
-          d={lineGen(seg) ?? ""}
-          className="fill-none stroke-ink-700"
-          strokeWidth={1.25}
-        />
+      {paths.map((d, i) => (
+        <path key={i} d={d} className="fill-none stroke-ink-700" strokeWidth={1.25} />
       ))}
     </g>
   );
@@ -399,42 +431,24 @@ function SeriesLine({
  */
 function NMISeriesLine({ data, scale }: { data: DataPoint[]; scale: number }) {
   const { xScale, yScale } = useTimeline();
-  const segments = React.useMemo(() => {
-    const result: DataPoint[][] = [];
-    let current: DataPoint[] = [];
-    for (let i = 0; i < data.length; i += 1) {
-      const point = data[i]!;
-      const prev = data[i - 1];
-      if (prev) {
-        const gap =
-          (point.date.getFullYear() - prev.date.getFullYear()) * 12 +
-          (point.date.getMonth() - prev.date.getMonth());
-        if (gap > 3) {
-          if (current.length) result.push(current);
-          current = [];
-        }
-      }
-      current.push(point);
-    }
-    if (current.length) result.push(current);
-    return result;
-  }, [data]);
-
-  const lineGen = React.useMemo(
+  const paths = React.useMemo(
     () =>
-      line<DataPoint>()
-        .x((d) => xScale(d.date))
-        .y((d) => yScale((d.value - 50) * scale))
-        .curve(curveMonotoneX),
-    [xScale, yScale, scale],
+      splitAtGaps(data, 3).map((seg) =>
+        smoothPath(
+          seg,
+          (d) => xScale(d.date),
+          (d) => yScale((d.value - 50) * scale),
+        ),
+      ),
+    [data, xScale, yScale, scale],
   );
 
   return (
     <g aria-label="ISM Services PMI overlay">
-      {segments.map((seg, i) => (
+      {paths.map((d, i) => (
         <path
           key={i}
-          d={lineGen(seg) ?? ""}
+          d={d}
           className="fill-none stroke-teal"
           strokeWidth={1.25}
           strokeDasharray="5 3"
@@ -506,14 +520,21 @@ function PMIMarkers({
   );
 }
 
+// Index of the point nearest a date. The series is sorted, so this is a
+// binary search; it used to be a scan of every point on every pointer move.
+const nearestByDate = bisector<DataPoint, Date>((d) => d.date).center;
+
 function HoverLayer({
   data,
+  byIso,
   onHoverDate,
 }: {
   data: DataPoint[];
+  byIso: ReadonlyMap<string, DataPoint>;
   onHoverDate?: (iso: string | null) => void;
 }) {
-  const { xScale, dims, hoveredDate, setHoveredDate, yScale } = useTimeline();
+  const { xScale, dims, yScale } = useTimeline();
+  const { hoveredDate, setHoveredDate } = useTimelineHover();
 
   const handleMove = (event: React.PointerEvent<SVGRectElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -523,14 +544,9 @@ function HoverLayer({
     const innerViewBoxWidth = dims.width - dims.marginLeft - dims.marginRight;
     const pxFromInnerLeft = ((event.clientX - rect.left) / rect.width) * innerViewBoxWidth;
     const date = xScale.invert(dims.marginLeft + pxFromInnerLeft);
-    // Snap to nearest month
-    const target = data.reduce<DataPoint | null>((closest, d) => {
-      if (!closest) return d;
-      return Math.abs(d.date.getTime() - date.getTime()) <
-        Math.abs(closest.date.getTime() - date.getTime())
-        ? d
-        : closest;
-    }, null);
+    // Snap to the nearest month. Setting the same month again is a no-op, so
+    // moving within a month does not re-render anything.
+    const target = data[nearestByDate(data, date)];
     if (target) {
       setHoveredDate(target.iso);
       onHoverDate?.(target.iso);
@@ -542,7 +558,7 @@ function HoverLayer({
     onHoverDate?.(null);
   };
 
-  const hoveredPoint = data.find((d) => d.iso === hoveredDate);
+  const hoveredPoint = hoveredDate ? byIso.get(hoveredDate) : undefined;
 
   return (
     <g>
@@ -579,16 +595,17 @@ function HoverLayer({
 }
 
 function Tooltip({
-  data,
+  byIso,
   valueSuffix,
   valueDecimals,
 }: {
-  data: DataPoint[];
+  byIso: ReadonlyMap<string, DataPoint>;
   valueSuffix: string;
   valueDecimals: number;
 }) {
-  const { hoveredDate, xScale, dims } = useTimeline();
-  const point = data.find((d) => d.iso === hoveredDate);
+  const { xScale, dims } = useTimeline();
+  const { hoveredDate } = useTimelineHover();
+  const point = hoveredDate ? byIso.get(hoveredDate) : undefined;
   if (!point) return null;
   // Position the tooltip in document coords, anchored to the SVG viewBox proportionally.
   const xPercent = (xScale(point.date) / dims.width) * 100;

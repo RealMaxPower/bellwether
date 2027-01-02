@@ -46,15 +46,13 @@ export function DecomposeMode({
   // Always start from defaultWeights so SSR and the first client render
   // agree (no hydration mismatch). Re-hydrate from localStorage in an effect
   // *after* mount, then begin persisting on subsequent changes.
+  //
+  // The page keys this component by report, so switching report mounts a new
+  // instance. An effect used to reset the state instead, and for one render
+  // the save effect below wrote the previous report's weights under the new
+  // report's storage key.
   const [weights, setWeights] = React.useState<Weights>(defaultWeights);
   const [hydrated, setHydrated] = React.useState(false);
-
-  // Reset weights when the report (and therefore defaultWeights/storageKey)
-  // changes — otherwise the previous report's weights linger.
-  React.useEffect(() => {
-    setWeights(defaultWeights);
-    setHydrated(false);
-  }, [defaultWeights, storageKey]);
 
   React.useEffect(() => {
     try {
