@@ -4,7 +4,7 @@ import { AudienceTabs } from "@/components/pmi-explained/audience-tabs";
 import { GlossaryTerm } from "@/components/ui/glossary-term";
 
 export const metadata = {
-  title: "PMI Explained — Bellwether",
+  title: "PMI Explained",
   description:
     "How to read the ISM Reports on Business — Manufacturing PMI and Services PMI: the 50-line, the subindices, the universal mechanics, and worked examples using the latest live prints.",
 };

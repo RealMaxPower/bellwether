@@ -1,3 +1,5 @@
+import { monthsBetween } from "@/lib/utils";
+
 /**
  * SVG path strings for chart series.
  *
@@ -10,6 +12,40 @@
 export type XY = readonly [x: number, y: number];
 
 const round = (n: number) => Math.round(n * 10) / 10;
+
+/**
+ * The charts stop joining two observations once they are more than this many
+ * months apart, so a line is never drawn across the years missing from the
+ * Wayback archive. `coverage()` in lib/data uses the same threshold for the
+ * gaps the pages name in text.
+ */
+export const MAX_GAP_MONTHS = 3;
+
+/**
+ * Split a series into runs wherever consecutive points are more than
+ * `maxGapMonths` apart; leave `maxGapMonths` undefined to never split. `isoOf`
+ * returns a point's YYYY-MM-01 date. Months are counted from that string, not
+ * from a Date, so the result is the same in every time zone.
+ */
+export function splitAtGaps<T>(
+  points: readonly T[],
+  isoOf: (point: T) => string,
+  maxGapMonths: number | undefined,
+): T[][] {
+  const runs: T[][] = [];
+  let prev: T | undefined;
+  for (const point of points) {
+    const run = runs[runs.length - 1];
+    const isGap =
+      prev !== undefined &&
+      maxGapMonths !== undefined &&
+      monthsBetween(isoOf(prev), isoOf(point)) > maxGapMonths;
+    if (!run || isGap) runs.push([point]);
+    else run.push(point);
+    prev = point;
+  }
+  return runs;
+}
 
 /** Straight segments through the points: "M48,283.2L49.2,289.2…". */
 export function polylinePath(points: readonly XY[]): string {

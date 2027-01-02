@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ScenarioRunner } from "@/components/fed-chair/scenario-runner";
 import { MiniExhibit } from "@/components/background/mini-exhibit";
@@ -5,16 +6,32 @@ import { findScenario, revealEnd, scenarios } from "@/lib/fed-chair/scenarios";
 import { toChartPoints } from "@/lib/data/chart-points";
 import { getMergedPMI, getRecessions } from "@/lib/data/series";
 import { getScenarioChair } from "@/lib/background/lookup";
+import { formatMonth } from "@/lib/utils";
+
+// Every scenario is built ahead of time, so any other id is a 404 without
+// running a function.
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return scenarios.map((s) => ({ id: s.id }));
 }
 
-export default async function FedChairScenarioPage({
-  params,
-}: {
+interface ScenarioPageProps {
   params: Promise<{ id: string }>;
-}) {
+}
+
+export async function generateMetadata({ params }: ScenarioPageProps): Promise<Metadata> {
+  const scenario = findScenario((await params).id);
+  if (!scenario) notFound();
+  return {
+    title: `Fed Chair: ${scenario.era}`,
+    description:
+      `${scenario.hookQuestion} Make ${scenario.protagonist}’s rate decision with data through ` +
+      `${formatMonth(scenario.dataCutoff)}, then see what happened.`,
+  };
+}
+
+export default async function FedChairScenarioPage({ params }: ScenarioPageProps) {
   const { id } = await params;
   const scenario = findScenario(id);
   if (!scenario) notFound();

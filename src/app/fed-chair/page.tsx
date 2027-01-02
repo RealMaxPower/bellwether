@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { scenarios } from "@/lib/fed-chair/scenarios";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHero } from "@/components/layout/page-hero";
 import { getMergedPMI } from "@/lib/data/series";
+
+export const metadata: Metadata = {
+  title: "Fed Chair",
+  description:
+    "Five real Federal Reserve decisions, from Volcker in 1979 to Powell in 2022. See the data up to the decision, choose a rate move, then compare it with what happened.",
+};
 
 export default function FedChairIndexPage() {
   const pmi = getMergedPMI();

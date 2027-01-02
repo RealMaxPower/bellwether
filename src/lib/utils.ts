@@ -36,3 +36,10 @@ export function formatMonth(iso: string): string {
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   return `${months[Number(m) - 1] ?? m} ${y}`;
 }
+
+/** Whole months from one YYYY-MM-01 ISO date to another: "2014-12-01", "2015-02-01" → 2. */
+export function monthsBetween(from: string, to: string): number {
+  const [fromYear, fromMonth] = from.split("-").map(Number);
+  const [toYear, toMonth] = to.split("-").map(Number);
+  return (toYear! - fromYear!) * 12 + (toMonth! - fromMonth!);
+}

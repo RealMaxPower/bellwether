@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DecomposeMode } from "@/components/decompose/decompose-mode";
 import { PageHero } from "@/components/layout/page-hero";
+import { ReportToggle, type Report } from "@/components/layout/report-toggle";
 import { MiniExhibit } from "@/components/background/mini-exhibit";
 import { GlossaryTerm } from "@/components/ui/glossary-term";
 import {
@@ -21,9 +22,6 @@ import {
 import { coverage, formatSpan } from "@/lib/data/coverage";
 import { decomposePresets, servicesDecomposePresets } from "@/lib/decompose/blend";
 import { getEntryById } from "@/lib/background/lookup";
-import { cn } from "@/lib/utils";
-
-type Report = "manufacturing" | "services";
 
 /**
  * Decompose for one report. `/decompose` and `/decompose/services` each render
@@ -78,9 +76,13 @@ export function DecomposePage({ report }: { report: Report }) {
   const recessionsCovered = recessions.periods.filter((r) =>
     runs.some((run) => r.peak.slice(0, 7) >= run.from && r.peak.slice(0, 7) <= run.to),
   ).length;
-  const toggleStarts: Record<Report, string> = {
-    manufacturing: getWaybackSubindexComposite().observations[0]?.date.slice(0, 4) ?? "",
-    services: getWaybackNMISubindexComposite().observations[0]?.date.slice(0, 4) ?? "",
+  // The year is where this page's data starts, not where ISM's series does:
+  // "1948→" promised seven decades of subindices the archive does not hold.
+  const startYear = (series: ReturnType<typeof getWaybackSubindexComposite>) =>
+    series.observations[0]?.date.slice(0, 4) ?? "";
+  const toggleSubs: Record<Report, string> = {
+    manufacturing: `5 subindices · ${startYear(getWaybackSubindexComposite())}→`,
+    services: `4 subindices · ${startYear(getWaybackNMISubindexComposite())}→`,
   };
 
   return (
@@ -129,7 +131,7 @@ export function DecomposePage({ report }: { report: Report }) {
 
       <div className="mx-auto max-w-[1280px] px-8 py-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <ReportToggle active={report} starts={toggleStarts} />
+          <ReportToggle active={report} basePath="/decompose" subs={toggleSubs} />
           <p className="max-w-[60ch] border-l-2 border-oxblood/60 pl-3 font-serif text-[12px] leading-snug text-ink-400">
             <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood">
               Coverage
@@ -166,55 +168,6 @@ export function DecomposePage({ report }: { report: Report }) {
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-function ReportToggle({ active, starts }: { active: Report; starts: Record<Report, string> }) {
-  // The year is where this page's data starts, not where ISM's series does:
-  // "1948→" promised seven decades of subindices the archive does not hold.
-  const tabs: { report: Report; href: string; label: string; sub: string }[] = [
-    {
-      report: "manufacturing",
-      href: "/decompose",
-      label: "Manufacturing",
-      sub: `5 subindices · ${starts.manufacturing}→`,
-    },
-    {
-      report: "services",
-      href: "/decompose/services",
-      label: "Services",
-      sub: `4 subindices · ${starts.services}→`,
-    },
-  ];
-  return (
-    <div className="mb-6 inline-flex border border-paper-edge bg-paper">
-      {tabs.map((t) => {
-        const isActive = active === t.report;
-        return (
-          <Link
-            key={t.report}
-            href={t.href}
-            aria-current={isActive ? "page" : undefined}
-            className={cn(
-              "flex flex-col px-5 py-2.5 font-sans text-[11px] uppercase tracking-[0.08em] transition-colors",
-              isActive
-                ? "bg-oxblood text-paper"
-                : "text-ink-400 hover:bg-paper-2 hover:text-ink-700",
-            )}
-          >
-            <span className="font-semibold">{t.label}</span>
-            <span
-              className={cn(
-                "mt-0.5 text-[10px] tracking-normal",
-                isActive ? "text-paper/70" : "text-ink-400",
-              )}
-            >
-              {t.sub}
-            </span>
-          </Link>
-        );
-      })}
     </div>
   );
 }

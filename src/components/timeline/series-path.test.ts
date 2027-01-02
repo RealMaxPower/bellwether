@@ -1,5 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { closeToBaseline, polylinePath, roundPathNumbers } from "./series-path";
+import {
+  closeToBaseline,
+  MAX_GAP_MONTHS,
+  polylinePath,
+  roundPathNumbers,
+  splitAtGaps,
+} from "./series-path";
+
+describe("splitAtGaps", () => {
+  const split = (dates: string[], maxGapMonths: number | undefined) =>
+    splitAtGaps(dates, (d) => `${d}-01`, maxGapMonths);
+
+  it("keeps a continuous series in one run", () => {
+    expect(split(["2014-11", "2014-12", "2015-01"], MAX_GAP_MONTHS)).toEqual([
+      ["2014-11", "2014-12", "2015-01"],
+    ]);
+  });
+
+  it("splits only when the points are more than the limit apart", () => {
+    expect(split(["2015-01", "2015-04"], 3)).toEqual([["2015-01", "2015-04"]]);
+    expect(split(["2015-01", "2015-05"], 3)).toEqual([["2015-01"], ["2015-05"]]);
+  });
+
+  it("starts a run at each gap", () => {
+    expect(split(["2015-02", "2015-03", "2020-06", "2020-07", "2026-01"], 3)).toEqual([
+      ["2015-02", "2015-03"],
+      ["2020-06", "2020-07"],
+      ["2026-01"],
+    ]);
+  });
+
+  it("never splits without a limit", () => {
+    expect(split(["2015-03", "2020-06"], undefined)).toEqual([["2015-03", "2020-06"]]);
+  });
+
+  it("has no runs for no points", () => {
+    expect(split([], 3)).toEqual([]);
+    expect(split([], undefined)).toEqual([]);
+  });
+});
 
 describe("polylinePath", () => {
   it("is empty for no points", () => {
