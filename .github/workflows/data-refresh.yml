@@ -19,9 +19,9 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: "npm"
@@ -133,7 +133,7 @@ jobs:
       # rather than another hour of scraping — unzip the artifact over data/,
       # run `npm run check-data` locally, and open the PR by hand.
       - name: Save refreshed data as an artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: refreshed-data-${{ github.run_id }}
           path: data/
@@ -152,7 +152,7 @@ jobs:
         run: npm test
 
       - name: Open PR with refreshed data
-        uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c # v6.1.0
+        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8.1.5
         with:
           # Deliberately NOT the default GITHUB_TOKEN. Letting Actions open PRs
           # requires the repo-wide "Allow GitHub Actions to create and approve
