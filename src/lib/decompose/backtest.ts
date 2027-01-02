@@ -13,6 +13,11 @@ export interface BacktestResult {
   evaluable: number;
   /** hits / evaluable, or 0 if no evaluable recessions fall in the window. */
   hitRate: number;
+  /**
+   * The recessions counted in `recessions` but not in `evaluable`, so the UI
+   * can name them instead of describing the dataset from memory.
+   */
+  unevaluable: readonly RecessionPeriod[];
   /** Number of below-50 readings outside the 6-month pre-recession window. */
   falsePositiveCount: number;
 }
@@ -32,6 +37,7 @@ export function recessionBacktest(
       recessions: recessions.length,
       evaluable: 0,
       hitRate: 0,
+      unevaluable: [],
       falsePositiveCount: 0,
     };
   }
@@ -54,10 +60,14 @@ export function recessionBacktest(
 
   let hits = 0;
   let evaluable = 0;
+  const unevaluable: RecessionPeriod[] = [];
   for (const r of inWindowRecessions) {
     const window = monthsBefore(r.peak, 6);
     const haveAnyData = window.some((d) => map.has(d));
-    if (!haveAnyData) continue; // unevaluable: no data in the pre-window
+    if (!haveAnyData) {
+      unevaluable.push(r); // no data in the pre-window
+      continue;
+    }
     evaluable += 1;
     const dipped = window.some((d) => {
       const v = map.get(d);
@@ -78,6 +88,7 @@ export function recessionBacktest(
     recessions: inWindowRecessions.length,
     evaluable,
     hitRate: evaluable === 0 ? 0 : hits / evaluable,
+    unevaluable,
     falsePositiveCount: falsePositives,
   };
 }

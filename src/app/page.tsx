@@ -188,6 +188,7 @@ function ServicesTimelineFigure({
         <PMITimeline
           observations={observations}
           recessions={recessions}
+          seriesLabel="ISM Services PMI"
           dims={{
             width: 1200,
             height: 280,

@@ -134,11 +134,20 @@ export function PolicyLane({ policies, observations, onSelect }: PolicyLaneProps
                 className={`${KIND_STROKE[policy.kind]} opacity-60 pointer-events-none`}
               />
             )}
+            {/* Keyboard focus ring: the default outline is suppressed on the
+                link, and without this a focused marker looked like any other. */}
+            <circle
+              cx={cx}
+              cy={cy}
+              r={CIRCLE_R + 4}
+              className="pointer-events-none fill-none stroke-transparent group-focus-visible:stroke-ink-700"
+              strokeWidth={2}
+            />
             <circle
               cx={cx}
               cy={cy}
               r={CIRCLE_R}
-              className={`fill-paper ${KIND_STROKE[policy.kind]} transition-[fill] group-hover:fill-paper-2 pointer-events-none`}
+              className={`fill-paper ${KIND_STROKE[policy.kind]} transition-[fill] group-hover:fill-paper-2 group-focus-visible:fill-paper-2 pointer-events-none`}
               strokeWidth={1.5}
             />
             <text

@@ -41,7 +41,7 @@ export function DecadeNav({ decades }: DecadeNavProps) {
       aria-label="Decades"
       className="sticky top-[140px] hidden flex-col gap-1 self-start font-sans text-[11px] uppercase tracking-widest lg:flex"
     >
-      <span className="mb-2 text-ink-300">Decades</span>
+      <span className="mb-2 text-ink-400">Decades</span>
       {decades.map((d) => {
         const isActive = d === active;
         return (

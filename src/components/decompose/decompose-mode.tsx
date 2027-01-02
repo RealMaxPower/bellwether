@@ -8,8 +8,10 @@ import {
   type MonthlySeries,
   type RecessionPeriod,
 } from "@/lib/data/schemas";
+import { coverage, formatSpan } from "@/lib/data/coverage";
 import { computeBlend, type Preset, type Weights } from "@/lib/decompose/blend";
 import { recessionBacktest } from "@/lib/decompose/backtest";
+import { formatMonth } from "@/lib/utils";
 
 export interface DecomposeModeProps {
   pmi: MonthlySeries;
@@ -85,6 +87,8 @@ export function DecomposeMode({
     [subindices, recessions, defaultWeights],
   );
 
+  const gaps = React.useMemo(() => coverage(blend).gaps, [blend]);
+
   const totalRaw = names.reduce((a, n) => a + (weights[n] ?? 0), 0);
   const totalPct = Math.round(totalRaw * 100);
 
@@ -122,7 +126,7 @@ export function DecomposeMode({
                   <Slider
                     id={`weight-${name}`}
                     min={0}
-                    max={60}
+                    max={100}
                     step={1}
                     value={[value]}
                     onValueChange={([v]) => v !== undefined && setSliderValue(name, v)}
@@ -168,10 +172,24 @@ export function DecomposeMode({
               <>
                 <div className="font-serif text-display-2 text-ink-400">—</div>
                 <div className="text-caption text-ink-500">
-                  No recession in this dataset window has data points in its 6-month pre-window.
-                  ({backtest.recessions}{" "}recession{backtest.recessions === 1 ? "" : "s"}{" "}in the
-                  date range, but Wayback&apos;s 2015-04 → 2020-05 gap straddles the only one in
-                  reach: COVID, Feb 2020.)
+                  {backtest.unevaluable.length === 0 ? (
+                    <>No NBER recession began inside this date range, so there is nothing to score.</>
+                  ) : (
+                    <>
+                      This can&apos;t be scored with the data available.{" "}
+                      {backtest.unevaluable
+                        .map((r, i) => {
+                          const name = r.label ? `${i === 0 ? "The" : "the"} ${r.label}` : "a recession";
+                          return `${name} (${formatMonth(r.peak)})`;
+                        })
+                        .join(" and ")}{" "}
+                      began inside the date range, but there are no readings for the six months
+                      before {backtest.unevaluable.length === 1 ? "it" : "them"}.
+                      {gaps.length > 0 && (
+                        <> The archive is missing {gaps.map(formatSpan).join(" and ")}.</>
+                      )}
+                    </>
+                  )}
                 </div>
               </>
             ) : (
@@ -316,7 +334,7 @@ function BlendChart({ pmi, blend, recessions, actualLabel }: BlendChartProps) {
           x={margin.left - 8}
           y={yScale(v)}
           textAnchor="end"
-          alignmentBaseline="middle"
+          dominantBaseline="middle"
           className="fill-ink-400 text-[11px]"
         >
           {v}

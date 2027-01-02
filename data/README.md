@@ -44,7 +44,7 @@ Services started in 1997 and has no third-party historical mirror, so the stack 
 | File | Contents |
 |------|----------|
 | `sectors.json` | Manufacturing heatmap, 18 industries × 5 policy regimes (90 cells). The 18 Pandemic & Reshoring cells are computed at runtime from `industry-monthly-wayback.json`; the other 72 are editorial hand estimates. |
-| `sectors-services.json` | Services heatmap, same shape. |
+| `sectors-services.json` | Services heatmap, same shape. Every cell ships with `"score": null` and `"provenance": "no-data"`; the 18 Pandemic & Reshoring cells are computed at runtime from `services-industry-monthly-wayback.json`, and the other 72 render as "n/a". A cell with no score must be `null`, never `0`: the schema rejects `0` with `"no-data"` and `null` with any other provenance. |
 
 ## Cross-checks
 

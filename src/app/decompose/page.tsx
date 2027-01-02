@@ -18,6 +18,7 @@ import {
   subindexLabels,
   subindexNames,
 } from "@/lib/data/schemas";
+import { coverage, formatSpan } from "@/lib/data/coverage";
 import { decomposePresets, servicesDecomposePresets } from "@/lib/decompose/blend";
 import { getEntryById } from "@/lib/background/lookup";
 import { cn } from "@/lib/utils";
@@ -72,6 +73,17 @@ export default async function DecomposePage({ searchParams }: DecomposePageProps
   const seriesStart = first.date.slice(0, 4);
   const seriesEnd = last.date.slice(0, 4);
 
+  // Stated from the data, not typed in: the ranges used to be literals, went
+  // stale as the archive grew, and claimed recessions the data does not reach.
+  const { runs, gaps } = coverage(config.pmi.observations);
+  const recessionsCovered = recessions.periods.filter((r) =>
+    runs.some((run) => r.peak.slice(0, 7) >= run.from && r.peak.slice(0, 7) <= run.to),
+  ).length;
+  const toggleStarts: Record<Report, string> = {
+    manufacturing: getWaybackSubindexComposite().observations[0]?.date.slice(0, 4) ?? "",
+    services: getWaybackNMISubindexComposite().observations[0]?.date.slice(0, 4) ?? "",
+  };
+
   return (
     <div className="bg-paper">
       <PageHero
@@ -93,8 +105,8 @@ export default async function DecomposePage({ searchParams }: DecomposePageProps
               <GlossaryTerm slug="employment">Employment</GlossaryTerm>, and{" "}
               <GlossaryTerm slug="supplier-deliveries">Supplier Deliveries</GlossaryTerm>{" "}
               (Manufacturing has five; Services has no Inventories or Production component in its
-              headline). Reweight them on the right; watch your custom blend redraw against the
-              actual series.
+              headline). Reweight them below and watch your custom blend redraw against the actual
+              series.
             </>
           ) : (
             <>
@@ -103,9 +115,8 @@ export default async function DecomposePage({ searchParams }: DecomposePageProps
               <GlossaryTerm slug="production">Production</GlossaryTerm>,{" "}
               <GlossaryTerm slug="employment">Employment</GlossaryTerm>,{" "}
               <GlossaryTerm slug="supplier-deliveries">Supplier Deliveries</GlossaryTerm>, and{" "}
-              <GlossaryTerm slug="inventories">Inventories</GlossaryTerm>. Reweight them on the
-              right; watch your custom blend redraw against the actual series — and see whether
-              your weights would have caught the last twelve recessions.
+              <GlossaryTerm slug="inventories">Inventories</GlossaryTerm>. Reweight them below and
+              watch your custom blend redraw against the actual series.
             </>
           )
         }
@@ -119,28 +130,19 @@ export default async function DecomposePage({ searchParams }: DecomposePageProps
 
       <div className="mx-auto max-w-[1280px] px-8 py-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <ReportToggle active={report} />
+          <ReportToggle active={report} starts={toggleStarts} />
           <p className="max-w-[60ch] border-l-2 border-oxblood/60 pl-3 font-serif text-[12px] leading-snug text-ink-400">
             <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-oxblood">
               Coverage
             </span>{" "}
-            {report === "services" ? (
-              <>
-                Wayback-extracted from ISM Services ROB. 2014-09 → 2015-03 and 2020-07 → present;
-                gap 2015-04 → 2020-06. Series began 1997.{" "}
-                <Link href="/about-the-data" className="underline hover:text-ink-700">
-                  Data ledger →
-                </Link>
-              </>
-            ) : (
-              <>
-                Wayback-extracted from ISM ROB. 2014-09 → 2015-03 and 2020-06 → present; gap
-                2015-04 → 2020-05 (COVID covered; 2008–09 isn&apos;t).{" "}
-                <Link href="/about-the-data" className="underline hover:text-ink-700">
-                  Data ledger →
-                </Link>
-              </>
-            )}
+            Wayback-extracted from ISM {report === "services" ? "Services ROB" : "ROB"}.{" "}
+            {runs.map(formatSpan).join(" and ")}
+            {gaps.length > 0 && <>; gap {gaps.map(formatSpan).join(" and ")}</>}.
+            {recessionsCovered === 0 && <> No NBER recession began in the months covered.</>}
+            {report === "services" && <> Series began 1997.</>}{" "}
+            <Link href="/about-the-data" className="underline hover:text-ink-700">
+              Data ledger →
+            </Link>
           </p>
         </div>
         <DecomposeMode
@@ -157,7 +159,7 @@ export default async function DecomposePage({ searchParams }: DecomposePageProps
 
         {report === "manufacturing" && napm1931 && (
           <div className="mt-10 border-t border-paper-edge pt-8">
-            <p className="eyebrow mb-4 text-ink-300">Where this index came from</p>
+            <p className="eyebrow mb-4">Where this index came from</p>
             <MiniExhibit entry={napm1931} />
           </div>
         )}
@@ -166,19 +168,21 @@ export default async function DecomposePage({ searchParams }: DecomposePageProps
   );
 }
 
-function ReportToggle({ active }: { active: Report }) {
+function ReportToggle({ active, starts }: { active: Report; starts: Record<Report, string> }) {
+  // The year is where this page's data starts, not where ISM's series does:
+  // "1948→" promised seven decades of subindices the archive does not hold.
   const tabs: { report: Report; href: string; label: string; sub: string }[] = [
     {
       report: "manufacturing",
       href: "/decompose",
       label: "Manufacturing",
-      sub: "5 subindices · 1948→",
+      sub: `5 subindices · ${starts.manufacturing}→`,
     },
     {
       report: "services",
       href: "/decompose?report=services",
       label: "Services",
-      sub: "4 subindices · 1997→",
+      sub: `4 subindices · ${starts.services}→`,
     },
   ];
   return (
@@ -201,7 +205,7 @@ function ReportToggle({ active }: { active: Report }) {
             <span
               className={cn(
                 "mt-0.5 text-[10px] tracking-normal",
-                isActive ? "text-paper/70" : "text-ink-300",
+                isActive ? "text-paper/70" : "text-ink-400",
               )}
             >
               {t.sub}

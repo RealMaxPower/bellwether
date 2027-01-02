@@ -11,6 +11,20 @@ interface FedChairState {
   reset: () => void;
 }
 
+// Declared before the store: createJSONStorage calls its getter while the
+// store is being created, and a `const` declared further down is still in its
+// temporal dead zone at that point. It used to be, so on the server the getter
+// threw a ReferenceError that zustand swallowed, and the store ran with no
+// storage by accident rather than with this one.
+const noopStorage: Storage = {
+  length: 0,
+  clear: () => undefined,
+  getItem: () => null,
+  key: () => null,
+  removeItem: () => undefined,
+  setItem: () => undefined,
+};
+
 export const useFedChairStore = create<FedChairState>()(
   persist(
     (set) => ({
@@ -25,12 +39,3 @@ export const useFedChairStore = create<FedChairState>()(
     },
   ),
 );
-
-const noopStorage: Storage = {
-  length: 0,
-  clear: () => undefined,
-  getItem: () => null,
-  key: () => null,
-  removeItem: () => undefined,
-  setItem: () => undefined,
-};

@@ -10,12 +10,12 @@ export default function NotFound() {
         The thing you're looking for isn't on Bellwether. Maybe try the master timeline?
       </p>
       <div className="mt-6 flex justify-center gap-2">
-        <Link href="/">
-          <Button variant="primary">Back to timeline</Button>
-        </Link>
-        <Link href="/about">
-          <Button variant="ghost">About</Button>
-        </Link>
+        <Button asChild variant="primary">
+          <Link href="/">Back to timeline</Link>
+        </Button>
+        <Button asChild variant="ghost">
+          <Link href="/about">About</Link>
+        </Button>
       </div>
     </div>
   );
