@@ -21,6 +21,10 @@
  * value in the body matches the slug. Skip with --no-verify for a fast
  * slug-only ingestion (defensible: ISM controls the slug template).
  *
+ * Exit status: non-zero when the listing yields no release URLs, or when every
+ * Manufacturing release — or every Services release — fails verification. A
+ * single failed row is dropped and the run still exits 0.
+ *
  * Usage:
  *   npx tsx scripts/import-prnewswire-ism.ts
  *   npx tsx scripts/import-prnewswire-ism.ts --no-verify
@@ -29,6 +33,8 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+
+import { kindsWithNothingVerified } from "./lib/prnewswire-verify";
 
 const ARCHIVE_URL = "https://www.prnewswire.com/news/institute-for-supply-management/";
 const USER_AGENT =
@@ -180,7 +186,22 @@ async function main() {
     }
     const failedKeys = new Set(failures.map((r) => `${r.kind}|${r.date}`));
     const verified = rows.filter((r) => !failedKeys.has(`${r.kind}|${r.date}`));
-    return finalize(verified);
+    // Keep whatever did verify, then fail if a whole report verified nothing:
+    // that is the check breaking, not a bad row. See lib/prnewswire-verify.ts.
+    finalize(verified);
+    const dead = kindsWithNothingVerified(rows, verified);
+    if (dead.length > 0) {
+      for (const kind of dead) {
+        const listed = rows.filter((r) => r.kind === kind).length;
+        console.error(
+          `No ${kind} release passed verification (0 of ${listed}). If the lines above say ` +
+            `"title has no match", PRNewswire has changed its <title> wording — update ` +
+            `TITLE_VALUE_RE. If they say "fetch failed", it is refusing the requests.`,
+        );
+      }
+      process.exit(1);
+    }
+    return;
   }
   return finalize(rows);
 }

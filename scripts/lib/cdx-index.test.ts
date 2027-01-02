@@ -1,9 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { isCacheUsable, mergeRows, resolveMonth, type CdxRow } from "./cdx-index";
+import {
+  cdxWindowEnd,
+  defaultEndMonth,
+  isCacheUsable,
+  mergeRows,
+  resolveMonth,
+  type CdxRow,
+} from "./cdx-index";
 
 const row = (timestamp: string, original = "https://ismworld.org/x"): CdxRow => ({
   timestamp,
   original,
+});
+
+describe("cdxWindowEnd", () => {
+  it("is the last day of the run's UTC year", () => {
+    // Two years, so a literal cannot satisfy both. The bound was the literal
+    // "20261231", which silently excluded every capture made from 2027 on.
+    expect(cdxWindowEnd(new Date("2026-12-31T23:59:59Z"))).toBe("20261231");
+    expect(cdxWindowEnd(new Date("2027-01-01T00:00:00Z"))).toBe("20271231");
+  });
+
+  it("never ends before today", () => {
+    // Reads the clock, but cannot start failing as time passes: the bound is
+    // derived from the same clock.
+    const today = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+    expect(cdxWindowEnd() >= today).toBe(true);
+  });
+});
+
+describe("defaultEndMonth", () => {
+  it("is two months before the run date", () => {
+    expect(defaultEndMonth(new Date("2026-09-05T14:00:00Z"))).toBe("2026-07");
+    expect(defaultEndMonth(new Date("2027-03-05T14:00:00Z"))).toBe("2027-01");
+  });
+
+  it("wraps into the previous year for January and February runs", () => {
+    // January used to resolve to December — one month back, not two.
+    expect(defaultEndMonth(new Date("2027-01-05T14:00:00Z"))).toBe("2026-11");
+    expect(defaultEndMonth(new Date("2027-02-05T14:00:00Z"))).toBe("2026-12");
+  });
 });
 
 describe("mergeRows", () => {

@@ -21,6 +21,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import {
+  cdxWindowEnd,
+  defaultEndMonth,
   isCacheUsable,
   resolveMonth,
   type CdxRow,
@@ -35,9 +37,10 @@ const MAX_RETRIES = 3;
 const OUT_PATH = resolve(process.cwd(), "data", "nmi-wayback.json");
 const CDX_CACHE_PATH = resolve(process.cwd(), "data", ".wayback-nmi-cdx-cache.json");
 const CDX_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-// Bump when the set of URLs cdxQueryModernMonth queries changes, so a cache
-// written by an older build is discarded even while still inside its TTL.
-const CDX_CACHE_VERSION = 2;
+// Bump when the set of URLs cdxQueryModernMonth queries changes, or the date
+// window it queries them over, so a cache written by an older build is
+// discarded even while still inside its TTL.
+const CDX_CACHE_VERSION = 3;
 
 const MONTH_NAMES = [
   "january", "february", "march", "april", "may", "june",
@@ -175,7 +178,7 @@ async function cdxQueryModernMonth(
     const url =
       `https://www.ismworld.org/supply-management-news-and-reports/reports/` +
       `${segment}/services/${monthName}/`;
-    const got = await cdxQuery(url, "20180101", "20261231");
+    const got = await cdxQuery(url, "20180101", cdxWindowEnd());
     if (got === null) {
       console.warn(`    ! CDX query failed: ${segment}/services/${monthName}/`);
       failed += 1;
@@ -348,14 +351,8 @@ function filterToReleaseWindow(
 
 async function main() {
   const argv = process.argv.slice(2);
-  const today = new Date();
-  const todayY = today.getUTCFullYear();
-  const todayM = today.getUTCMonth() + 1;
-  const cutoffM = todayM <= 2 ? 12 : todayM - 2;
-  const cutoffY = todayM <= 2 ? todayY - 1 : todayY;
-  const defaultEnd = `${cutoffY}-${String(cutoffM).padStart(2, "0")}`;
   const startYM = argv[0] ?? DEFAULT_START;
-  const endYM = argv[1] ?? defaultEnd;
+  const endYM = argv[1] ?? defaultEndMonth();
 
   const existing = new Map<string, Row>();
   if (existsSync(OUT_PATH)) {

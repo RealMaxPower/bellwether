@@ -128,6 +128,23 @@ jobs:
           npm run import-wayback-industries
           npm run import-wayback-nmi-industries
 
+      # Everything above is slow and rate-limited. Everything below can fail
+      # for reasons that have nothing to do with the scrape: check-data makes
+      # network calls of its own (verify-nber), and the PR step depends on a
+      # token. Save the scraped files first, so a late failure costs a download
+      # rather than another hour of scraping — unzip the artifact over data/,
+      # run `npm run check-data` locally, and open the PR by hand.
+      - name: Save refreshed data as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: refreshed-data-${{ github.run_id }}
+          path: data/
+          # The two .wayback-*-cdx-cache.json files are dotfiles, which
+          # upload-artifact leaves out unless asked.
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Run strict data checks
         env:
           STRICT_DATA_CHECKS: "1"
@@ -162,7 +179,8 @@ jobs:
             that keeps happening.
 
             **Maintainer checklist before merging:**
-            - [ ] Read this month's ISM news release and append a row to `data/ism-spot-checks.json`
+            - [ ] Read this month's ISM Manufacturing news release and append a row to `data/ism-spot-checks.json`
+            - [ ] Read this month's ISM Services news release and append a row to `data/ism-services-spot-checks.json`
             - [ ] Re-run `npm run check-data` locally to confirm reconciliation passes
             - [ ] Eyeball the diff for any series that looks wildly off prior values
           # Every file the steps above write. Listed explicitly rather than as
